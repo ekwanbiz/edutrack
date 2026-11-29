@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '84';
+  var VERSI = '85';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1127,11 +1127,32 @@
       '<div class="meter"><span style="width:' + Math.max(g.pct, 2) + '%;background:var(--acc)"></span></div>' +
       '<span class="sub">' + (g.jum ? g.siap + ' daripada ' + g.jum + ' subtopik sudah diajar' : 'Belum ada subtopik. Tambah Bab & subtopik dalam Penilaian → PBD.') +
         (g.akhir ? ' · terakhir ' + esc(tarikhPendek(g.akhir.tarikh)) : '') + '</span></div>';
-    var babHtml = aj.bab.map(function (b) {
-      var s = b.pbd_sub, n = s.filter(function (x) { return g.diajar[x.id]; }).length;
-      var lencana = !s.length ? '' : n === s.length ? '<span class="chip" style="background:#D1FAE5;color:#047857">' + n + '/' + s.length + ' ✓</span>' : '<span class="chip" style="background:var(--tint-now);color:var(--acc)">' + n + '/' + s.length + '</span>';
-      return '<div class="card aj-bab"><div class="between aj-bab-tajuk"><b>' + esc(b.tajuk) + '</b>' + lencana + '</div>' +
-        (s.length ? s.map(function (x) {
+    // Versi 85 (idea 1 & 2, cikgu setuju): banyak Bab & subtopik panjang →
+    // (1) kad "Seterusnya" = subtopik selepas yang terakhir diajar, satu tekan untuk tanda;
+    // (2) Bab jadi akordion: tertutup = satu baris (tajuk, n/m, bar kecil); Bab "Seterusnya" terbuka sendiri.
+    var flat = [];
+    aj.bab.forEach(function (bb) { bb.pbd_sub.forEach(function (x) { flat.push({ s: x, b: bb }); }); });
+    var idxAkhir = -1;
+    flat.forEach(function (f, i) { if (g.terakhir[f.s.id]) idxAkhir = i; });
+    var lepas = flat.filter(function (f, i) { return i > idxAkhir && !g.diajar[f.s.id]; })[0] || flat.filter(function (f) { return !g.diajar[f.s.id]; })[0];
+    aj.bukaBab = aj.bukaBab || {};
+    var terbuka = function (bb) { return aj.bukaBab[bb.id] !== undefined ? aj.bukaBab[bb.id] : !!(lepas && lepas.b.id === bb.id); };
+    var seterusnya = !flat.length ? '' : lepas
+      ? '<div class="card aj-next"><span class="aj-next-label">Seterusnya</span><b>' + esc(lepas.s.tajuk) + '</b><span class="sub">' + esc(lepas.b.tajuk) + '</span>' +
+          '<button class="btn block" data-act="aj-tanda" data-id="' + lepas.s.id + '">' + I.check + ' Tanda diajar hari ini</button></div>'
+      : '<div class="card aj-next siap"><b>✓ Semua subtopik sudah diajar</b><span class="sub">Tahniah! Silibus untuk kelas ini selesai.</span></div>';
+    var babHtml = aj.bab.map(function (bb) {
+      var sx = bb.pbd_sub, n = sx.filter(function (x) { return g.diajar[x.id]; }).length, buka = terbuka(bb);
+      var keadaan = !sx.length ? 'kosong' : n === sx.length ? 'habis' : n ? 'separa' : 'belum';
+      var ikon = keadaan === 'habis' ? I.check : keadaan === 'separa' ? '◐' : '○';
+      var pct = sx.length ? Math.round(n / sx.length * 100) : 0;
+      return '<div class="card aj-bab ' + keadaan + '">' +
+        '<button class="aj-bab-tajuk" data-act="aj-bab" data-id="' + bb.id + '" aria-expanded="' + buka + '">' +
+          '<span class="aj-bab-ikon" aria-hidden="true">' + ikon + '</span>' +
+          '<span class="grow" style="min-width:0"><b>' + esc(bb.tajuk) + '</b>' + (sx.length ? '<span class="aj-bab-bar"><span style="width:' + pct + '%"></span></span>' : '') + '</span>' +
+          (sx.length ? '<span class="aj-bab-bil">' + n + '/' + sx.length + '</span>' : '') +
+          '<span class="aj-panah' + (buka ? ' buka' : '') + '">' + I.chev + '</span></button>' +
+        (!buka ? '' : sx.length ? sx.map(function (x) {
           var d = g.diajar[x.id], akhir = g.terakhir[x.id];
           // Versi 82 (permintaan cikgu): tekan terus kotak subtopik = tanda diajar hari ini (tekan lagi = batal).
           return '<button class="aj-sub' + (d ? ' ya' : '') + (akhir ? ' akhir' : '') + '" data-act="aj-tanda" data-id="' + x.id + '" aria-pressed="' + !!d + '"><span class="aj-tanda" aria-hidden="true">' + (d ? I.check : '') + '</span><span class="grow">' + esc(x.tajuk) + '</span>' +
@@ -1144,8 +1165,8 @@
         (subs.length ? '<b style="font-size:14px">' + esc(subs.join(', ')) + '</b>' : '') +
         (r.catatan ? '<span class="sub" style="white-space:pre-line">' + esc(r.catatan) + '</span>' : '') + '</div>';
     }).join('');
-    $app.innerHTML = '<div class="page">' + aj.kepala + kemajuan +
-      '<button class="btn block" data-act="aj-rekod">+ Catatan</button>' +
+    $app.innerHTML = '<div class="page">' + aj.kepala + kemajuan + seterusnya +
+      '<button class="btn secondary block" data-act="aj-rekod">+ Catatan</button>' +
       (aj.bab.length ? '<span class="section-title">Bab &amp; subtopik</span>' + babHtml : '') +
       // Versi 75 (permintaan cikgu): Sejarah pengajaran jadi BUTANG — tekan untuk buka senarai & terus skrol ke situ.
       '<button class="aj-sejarah-btn" data-act="aj-sejarah" aria-expanded="' + !!aj.buka + '">' + I.clock + '<span class="grow">Sejarah pengajaran</span>' +
@@ -4033,6 +4054,12 @@
     'hj-hari': function (el) { S.homeHari = +el.dataset.h; var b = $app.querySelector('[data-home-jadual]'); if (b && S.homeJd) b.innerHTML = htmlJadualUtama(); },
     'aj-rekod': function () { sheetRekodAjar(); },
     'aj-tanda': function (el) { tandaAjar(el.dataset.id); },
+    'aj-bab': function (el) {
+      var aj = S.aj; if (!aj) return;
+      aj.bukaBab = aj.bukaBab || {};
+      aj.bukaBab[el.dataset.id] = el.getAttribute('aria-expanded') !== 'true';
+      var y = window.scrollY; lukisPengajaran(); window.scrollTo(0, y);
+    },
     'aj-padam': function (el) { padamPengajaran(el.dataset.id); },
     'nf-ditangani': function (el) {
       S.nfBuka = !S.nfBuka;
