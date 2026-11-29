@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '75';
+  var VERSI = '76';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1251,7 +1251,7 @@
   // Tekan nama → terus ke halaman murid itu bagi jenis berkenaan: Tak hadir → Kehadiran murid (tarikh & sebab),
   // Homework / Buku → Belum selesai murid, TP1/TP2 → Penilaian murid. Butang Tangani kekal di sebelah nama.
   var NOTIF_MODUL = { lama: ['attendx', 'hadir'], kr: ['tasktrack', 'buku'], buku: ['tasktrack', 'buku'], tp: ['assessment', 'nilai'] };
-  function sheetNotif(kelasId, jenis) { go('#/notif/' + kelasId + '/' + jenis); }
+  function sheetNotif(kelasId, jenis) { S.nfBuka = false; go('#/notif/' + kelasId + '/' + jenis); }
   async function renderNotif(kelasId, jenis) {
     var n = NOTIF.filter(function (x) { return x.id === jenis; })[0], k = cariKelas(kelasId);
     if (!n || !k) return go('#/');
@@ -1278,7 +1278,10 @@
     $app.innerHTML = '<div class="page">' + kepala +
       '<p class="sub" style="margin:0">' + n.nota + ' Tekan nama untuk lihat butiran.</p>' + petunjuk +
       '<div class="card" style="padding:4px 14px">' + (aktif.length ? aktif.map(baris).join('') : '<p class="sub" style="padding:12px 2px">✓ Tiada murid yang perlu ditangani.</p>') + '</div>' +
-      (senyap.length ? '<span class="section-title">Sudah ditangani (' + senyap.length + ')</span><div class="card" style="padding:4px 14px">' + senyap.map(barisSenyap).join('') + '</div>' : '') +
+      // Versi 76 (permintaan cikgu): "Sudah ditangani" jadi butang (sama seperti Sejarah pengajaran) — tekan untuk buka & skrol.
+      (senyap.length ? '<button class="aj-sejarah-btn" data-act="nf-ditangani" data-jenis="' + jenis + '" aria-expanded="' + !!S.nfBuka + '">' + I.check + '<span class="grow">Sudah ditangani</span>' +
+        '<span class="chip" style="background:var(--tint-now);color:var(--acc)">' + senyap.length + '</span><span class="aj-panah' + (S.nfBuka ? ' buka' : '') + '">' + I.chev + '</span></button>' +
+        (S.nfBuka ? '<div class="card" style="padding:4px 14px">' + senyap.map(barisSenyap).join('') + '</div>' : '') : '') +
     '</div>';
   }
 
@@ -3960,6 +3963,14 @@
     'hj-hari': function (el) { S.homeHari = +el.dataset.h; var b = $app.querySelector('[data-home-jadual]'); if (b && S.homeJd) b.innerHTML = htmlJadualUtama(); },
     'aj-rekod': function () { sheetRekodAjar(); },
     'aj-padam': function (el) { padamPengajaran(el.dataset.id); },
+    'nf-ditangani': function (el) {
+      S.nfBuka = !S.nfBuka;
+      var m = location.hash.split('/');
+      Promise.resolve(renderNotif(m[2], m[3])).then(function () {
+        var b = S.nfBuka && $app.querySelector('[data-act=nf-ditangani]');
+        if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    },
     'aj-sejarah': function () {
       if (!S.aj) return;
       S.aj.buka = !S.aj.buka; lukisPengajaran();
