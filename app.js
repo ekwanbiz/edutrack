@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '88';
+  var VERSI = '89';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3393,11 +3393,11 @@
       : '<div class="row"><a class="icon-btn" href="#/kelas/' + k.id + '" aria-label="Kembali ke ' + esc(k.nama) + '">' + I.back + '</a><div class="row" style="gap:10px">' + logo('urus', 40) + '<div><h2>Setting ' + esc(k.nama) + '</h2><span class="sub">' + esc(k.subjek || '') + '</span></div></div></div>';
     var isi = '';
     if (!tab) {
-      var baris = function (t, ket, nama) { return '<a class="list-item" href="' + asas + '/' + t + '"><span class="grow"><b style="display:block">' + nama + '</b><span class="sub">' + esc(ket) + '</span></span><span class="muted">' + I.chev + '</span></a>'; };
+      var baris = function (t, nama) { return '<a class="list-item" href="' + asas + '/' + t + '"><span class="grow" style="font-weight:600">' + nama + '</span><span class="muted">' + I.chev + '</span></a>'; };
       isi = '<div class="card list-card">' +
-        baris('maklumat', k.nama + (k.subjek ? ' · ' + k.subjek : '') + ' · TP1–' + bilTp(k.id), 'Maklumat kelas') +
-        baris('tambah', 'Tampal senarai nama', 'Tambah murid') +
-        baris('senarai', murid.length + ' murid · ubah, buang, cetak QR', 'Senarai murid') +
+        baris('maklumat', 'Maklumat kelas') +
+        baris('tambah', 'Tambah murid') +
+        baris('senarai', 'Senarai murid') +
       '</div>' +
       '<button class="btn danger block" style="margin-top:14px" data-act="padam-kelas" data-id="' + k.id + '">Padam kelas ini</button>';
     } else if (tab === 'maklumat') {
