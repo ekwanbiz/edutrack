@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '74';
+  var VERSI = '75';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -189,6 +189,7 @@
   /* ---------- Ikon ---------- */
   var I = {
     back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+    clock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
     sun: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>',
@@ -1106,8 +1107,11 @@
     $app.innerHTML = '<div class="page">' + aj.kepala + kemajuan +
       '<button class="btn block" data-act="aj-rekod">+ Rekod pengajaran</button>' +
       (aj.bab.length ? '<span class="section-title">Bab &amp; subtopik</span>' + babHtml : '') +
-      '<span class="section-title">Sejarah pengajaran' + (aj.rekod.length ? ' (' + aj.rekod.length + ')' : '') + '</span>' +
-      (sejarah ? '<div class="card" style="padding:4px 16px">' + sejarah + '</div>' : '<div class="card empty"><p class="sub">Belum ada rekod. Tekan + Rekod pengajaran selepas mengajar.</p></div>') +
+      // Versi 75 (permintaan cikgu): Sejarah pengajaran jadi BUTANG — tekan untuk buka senarai & terus skrol ke situ.
+      '<button class="aj-sejarah-btn" data-act="aj-sejarah" aria-expanded="' + !!aj.buka + '">' + I.clock + '<span class="grow">Sejarah pengajaran</span>' +
+        (aj.rekod.length ? '<span class="chip" style="background:var(--tint-now);color:var(--acc)">' + aj.rekod.length + '</span>' : '') +
+        '<span class="aj-panah' + (aj.buka ? ' buka' : '') + '">' + I.chev + '</span></button>' +
+      (aj.buka ? '<div data-aj-sejarah>' + (sejarah ? '<div class="card" style="padding:4px 16px">' + sejarah + '</div>' : '<div class="card empty"><p class="sub">Belum ada rekod. Tekan + Rekod pengajaran selepas mengajar.</p></div>') + '</div>' : '') +
     '</div>';
   }
   function sheetRekodAjar() {
@@ -3956,6 +3960,12 @@
     'hj-hari': function (el) { S.homeHari = +el.dataset.h; var b = $app.querySelector('[data-home-jadual]'); if (b && S.homeJd) b.innerHTML = htmlJadualUtama(); },
     'aj-rekod': function () { sheetRekodAjar(); },
     'aj-padam': function (el) { padamPengajaran(el.dataset.id); },
+    'aj-sejarah': function () {
+      if (!S.aj) return;
+      S.aj.buka = !S.aj.buka; lukisPengajaran();
+      var b = $app.querySelector(S.aj.buka ? '[data-act=aj-sejarah]' : null);
+      if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
     'sheet-close-bg': function (el, e) { if (e.target === el) closeSheet(); },
     'tambah-kelas': function () { sheetKelasBaru(); },
     'pilih-warna': function (el) {
