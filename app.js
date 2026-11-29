@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '57';
+  var VERSI = '58';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3372,13 +3372,25 @@
       var hadir = d.filter(function (h) { return h.hadir; }).length;
       return { k: x.k, jumlah: d.length, hadir: hadir };
     }).filter(function (x) { return x.jumlah > 0; });
-    var tak = data.filter(function (h) { return !h.hadir; }).slice(0, 5);
+    // Versi 58 (permintaan cikgu): tarikh tidak hadir diringkaskan — dikumpul ikut bulan (terbaru dahulu),
+    // hari dalam bulan ditulis menaik, cth. "Dis: 1 · Nov: 3, 5 (MC), 12". Tahun ditulis jika bukan tahun ini.
+    var tak = data.filter(function (h) { return !h.hadir; }), thnKini = hariIni().slice(0, 4), bulan = [], ikut = {};
+    tak.forEach(function (h) {
+      var kunci = h.tarikh.slice(0, 7);
+      if (!ikut[kunci]) { ikut[kunci] = []; bulan.push(kunci); }
+      ikut[kunci].push(h);
+    });
+    var ringkas = bulan.map(function (kunci) {
+      var thn = kunci.slice(0, 4), nama = NAMA_BULAN[+kunci.slice(5, 7) - 1] + (thn !== thnKini ? ' ' + thn : '');
+      var hari = ikut[kunci].slice().sort(function (a, b) { return a.tarikh < b.tarikh ? -1 : 1; }).map(function (h) { return +h.tarikh.slice(8, 10) + (h.sebab ? ' (' + h.sebab + ')' : ''); });
+      return '<b>' + esc(nama) + ':</b> ' + esc(hari.join(', '));
+    }).join(' · ');
     el.innerHTML = '<b style="display:block">Kehadiran</b>' +
       perKelas.map(function (x) {
         var pct = Math.round(x.hadir / x.jumlah * 100);
         return '<span class="sub" style="display:block">' + esc(x.k.nama + (x.k.subjek ? ' · ' + x.k.subjek : '')) + ': <b style="color:' + (pct < 80 ? 'var(--danger)' : 'var(--ok)') + '">' + pct + '%</b> (' + x.hadir + '/' + x.jumlah + ')</span>';
       }).join('') +
-      (tak.length ? '<span class="sub" style="display:block;margin-top:6px">Tidak hadir terkini: ' + tak.map(function (h) { return esc(labelTarikh(h.tarikh).replace('Hari ini · ', '') + (h.sebab ? ' (' + h.sebab + ')' : '')); }).join(', ') + '</span>' : '<span class="sub" style="display:block;margin-top:6px">Tiada rekod tidak hadir.</span>');
+      (tak.length ? '<span class="sub" style="display:block;margin-top:6px">Tidak hadir (' + tak.length + '): ' + ringkas + '</span>' : '<span class="sub" style="display:block;margin-top:6px">Tiada rekod tidak hadir.</span>');
   }
 
   async function muatKrMurid(muridId, links) {
