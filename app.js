@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '48';
+  var VERSI = '49';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1915,7 +1915,6 @@
             var w = warnaTp(t, k.id);
             return '<button class="tp-btn" data-act="tp-pilih" data-tp="' + t + '" aria-pressed="' + (p.pilih === t) + '" style="background:' + w[0] + ';color:' + w[1] + '"><b>TP' + t + '</b></button>';
           }).join('') + '</div>' +
-          (kosong ? '<button class="btn block" data-act="tp-semua-jadual">' + I.check + ' Semua kosong → TP' + p.pilih + ' <span style="opacity:.8;font-weight:600">(' + kosong + ' petak)</span></button>' : '') +
           '<p class="sub" style="margin:0">Tekan <b>Semua TP' + p.pilih + '</b> di atas lajur untuk isi lajur itu, kemudian laras satu-satu: pilih TP, tekan petak. Tekan lagi dengan TP sama untuk kosongkan. Lajur <b>Purata TP</b> = purata dibundar.</p>' +
           '<div class="pbd-jadual"><table><thead><tr><th class="nm">Murid</th>' +
             // Versi 48 (permintaan cikgu): butang "Semua TPx" di atas setiap lajur subtopik — isi petak KOSONG lajur itu sahaja,
@@ -3458,11 +3457,6 @@
     'pbd-sub-padam': function () { padamSub(); },
     'ev-nota': function () { var f = document.querySelector('[data-form="ev-nota"]'); f.hidden = !f.hidden; if (!f.hidden) f.teks.focus(); },
     'ev-padam': function (el) { padamEviden(el.dataset.id); },
-    'tp-semua-jadual': function () {
-      var p = S.pbd, list = [];
-      muridKelas(p.kelasId).forEach(function (m) { p.subs.forEach(function (x) { if (!(p.sel[x.id] && p.sel[x.id][m.id])) list.push([x.id, m.id, p.pilih]); }); });
-      if (list.length) simpanSel(list);
-    },
     'tp-semua-lajur': function (el) {
       var p = S.pbd, id = el.dataset.id, c = p.sel[id] || {};
       var list = muridKelas(p.kelasId).filter(function (m) { return !c[m.id]; }).map(function (m) { return [id, m.id, p.pilih]; });
