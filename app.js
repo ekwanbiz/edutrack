@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '71';
+  var VERSI = '72';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -217,6 +217,8 @@
       assessment: ['#A78BFA', '#5B4BE0', '<path d="M24 34l-5 18 7-3 4 6 4-15z" fill="#F472B6"/><path d="M40 34l5 18-7-3-4 6-4-15z" fill="#EC4899"/><circle cx="32" cy="27" r="14" fill="#FBBF24"/><circle cx="32" cy="27" r="10" fill="#F59E0B"/><path d="M32 20.5l1.7 4.2 4.5.3-3.5 2.9 1.1 4.4-3.8-2.4-3.8 2.4 1.1-4.4-3.5-2.9 4.5-.3z" fill="#fff"/>'],
       profil: ['#F9A8D4', '#DB2777', '<rect x="26" y="11" width="12" height="9" rx="3" fill="#FCE7F3"/><rect x="10" y="17" width="44" height="31" rx="7" fill="#fff"/><circle cx="23" cy="32" r="8" fill="#FDE68A"/><circle cx="23" cy="29.5" r="3.2" fill="#F59E0B"/><path d="M17 37.5a6 6 0 0 1 12 0z" fill="#F59E0B"/><rect x="34" y="26" width="14" height="4.5" rx="2.25" fill="#93C5FD"/><rect x="34" y="34" width="10" height="4.5" rx="2.25" fill="#C4B5FD"/>'],
       analisis: ['#7DD3FC', '#2563EB', '<rect x="12" y="36" width="8" height="15" rx="3" fill="#fff"/><rect x="23" y="29" width="8" height="22" rx="3" fill="#FDE68A"/><rect x="34" y="33" width="8" height="18" rx="3" fill="#fff"/><rect x="45" y="22" width="8" height="29" rx="3" fill="#86EFAC"/><path d="M12 27l11-8 11 5 13-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="14" r="3.8" fill="#F472B6"/>'],
+      pengajaran: ['#FCD34D', '#D97706', '<path d="M10 17c6-2.5 13-2.5 20 1v31c-7-3.5-14-3.5-20-1z" fill="#fff"/><path d="M54 17c-6-2.5-13-2.5-20 1v31c7-3.5 14-3.5 20-1z" fill="#FEF3C7"/><path d="M38 27l4 4 8-9" fill="none" stroke="#16A34A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 26h10M15 33h10M15 40h7" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>'],
+      jadual: ['#5EEAD4', '#0F766E', '<rect x="11" y="14" width="42" height="38" rx="7" fill="#fff"/><rect x="11" y="14" width="42" height="11" rx="5" fill="#99F6E4"/><path d="M22 10v8M42 10v8" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><rect x="17" y="30" width="9" height="7" rx="2" fill="#FACC15"/><rect x="29" y="30" width="9" height="7" rx="2" fill="#5EEAD4"/><rect x="41" y="30" width="7" height="7" rx="2" fill="#E2E8F0"/><rect x="17" y="40" width="9" height="7" rx="2" fill="#E2E8F0"/><rect x="29" y="40" width="19" height="7" rx="2" fill="#F9A8D4"/>'],
       urus: ['#475569', '#0F172A', '<path d="M14 20h36M14 32h36M14 44h36" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="20" r="6" fill="#F472B6" stroke="#fff" stroke-width="2"/><circle cx="24" cy="32" r="6" fill="#FACC15" stroke="#fff" stroke-width="2"/><circle cx="36" cy="44" r="6" fill="#34D399" stroke="#fff" stroke-width="2"/>']
     }[id];
     return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg-' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + g[0] + '"/><stop offset="1" stop-color="' + g[1] + '"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg-' + id + ')"/>' + g[2] + '</svg>';
@@ -227,6 +229,8 @@
     { id: 'tasktrack', nama: 'Buku', desc: 'Homework · kutip buku', },
     { id: 'assessment', nama: 'Penilaian', desc: 'PBD · kuiz · peperiksaan', },
     { id: 'profil', nama: 'Murid', desc: 'Profil murid · QR' },
+    { id: 'pengajaran', nama: 'Pengajaran', desc: 'Belajar sampai mana' },
+    { id: 'jadual', nama: 'Jadual', desc: 'Jadual waktu' },
     { id: 'analisis', nama: 'Report', desc: 'Statistik · laporan', },
     { id: 'urus', nama: 'Setting', desc: 'Murid kelas ini · QR' }
   ];
@@ -462,6 +466,8 @@
       if (h[0] === 'urus' && h[1] === 'kelas' && h[2]) return renderUrusKelas(h[2]);
       if (h[0] === 'urus') return renderUrus();
       if (h[0] === 'modul' && h[1] === 'murid' && h[2]) return renderSenaraiMurid(h[2]);
+      if (h[0] === 'modul' && h[1] === 'pengajaran' && h[2]) return renderPengajaran(h[2]);
+      if (h[0] === 'modul' && h[1] === 'jadual' && h[2]) return renderJadual(h[2]);
       if (h[0] === 'modul' && h[1] === 'attendx' && h[2]) return renderAttendX(h[2], h[3]);
       if (h[0] === 'modul' && h[1] === 'tasktrack' && h[2] && (h[3] === 'kr' || h[3] === 'buku')) return renderTaskTrack(h[2], h[3]);
       if (h[0] === 'modul' && h[1] === 'tasktrack' && h[2] && h[3]) return renderTugasan(h[2], h[3]);
@@ -793,6 +799,268 @@
 
   function swatches(sel) {
     return WARNA.map(function (w, i) { return '<button type="button" class="swatch" data-act="pilih-warna" data-warna="' + i + '" aria-pressed="' + (i === sel) + '" aria-label="Warna ' + (i + 1) + '" style="background:' + w.g + '"></button>'; }).join('');
+  }
+
+  /* ======================================================================
+     Versi 72 (permintaan cikgu 29 Nov 2026): modul JADUAL & PENGAJARAN.
+     Kedua-duanya kotak dalam halaman kelas (di bawah Penilaian & Murid).
+     ====================================================================== */
+
+  /* ---------- Jadual: grid hari (kiri) × waktu ke berapa + masa (atas) ----------
+     Satu jadual untuk SEMUA kelas guru (lihat sahaja — app tidak mengesan waktu).
+     Masa dikira daripada tetapan waktu sekolah (sekali sahaja, butang ⚙). */
+  var HARI_JADUAL = [1, 2, 3, 4, 5]; // Isnin–Jumaat
+  var TJ_ASAL = { jadual_mula: '07:30', jadual_minit: 30, jadual_bil: 10, jadual_rehat_selepas: 6, jadual_rehat_minit: 20 };
+  function minitKe(hhmm) { var p = String(hhmm).split(':'); return (+p[0]) * 60 + (+p[1]); }
+  function keJam(m) { return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
+  // Senarai lajur: setiap waktu {n, mula, tamat} dan satu lajur rehat {rehat:true}
+  function lajurJadual(t) {
+    var mula = minitKe(t.jadual_mula), out = [], m = mula;
+    for (var n = 1; n <= t.jadual_bil; n++) {
+      out.push({ n: n, mula: m, tamat: m + t.jadual_minit });
+      m += t.jadual_minit;
+      if (n === t.jadual_rehat_selepas && n < t.jadual_bil && t.jadual_rehat_minit > 0) { out.push({ rehat: true, mula: m, tamat: m + t.jadual_rehat_minit }); m += t.jadual_rehat_minit; }
+    }
+    return out;
+  }
+  function infoWaktu(t, n) { return lajurJadual(t).filter(function (c) { return c.n === n; })[0]; }
+
+  async function renderJadual(kelasId) {
+    var k = cariKelas(kelasId);
+    if (!k) return go('#/');
+    var hash = location.hash, kepala = kepalaModul(k, 'jadual', 'Jadual');
+    if (!S.jd) $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
+    var res = await Promise.all([
+      sb.from('tetapan_guru').select('jadual_mula,jadual_minit,jadual_bil,jadual_rehat_selepas,jadual_rehat_minit').maybeSingle(),
+      sb.from('jadual').select('id,hari,waktu,panjang,kelas_id,teks')
+    ]);
+    if (location.hash !== hash) return;
+    var e = res[0].error || res[1].error;
+    if (e) { $app.innerHTML = '<div class="page">' + kepala + '<div class="card empty"><p class="sub">' + esc(rangkaianGagal(e) ? 'Perlu internet untuk buka jadual.' : errMsg(e)) + '</p></div></div>'; return; }
+    var t = Object.assign({}, TJ_ASAL, res[0].data || {});
+    t.jadual_mula = String(t.jadual_mula).slice(0, 5);
+    S.jd = { kelasId: kelasId, t: t, slot: res[1].data || [], kepala: kepala };
+    lukisJadual();
+  }
+  function lukisJadual() {
+    var j = S.jd, t = j.t, lajur = lajurJadual(t), colOf = {}, hariIniNo = new Date().getDay();
+    var cols = '48px ' + lajur.map(function (c, i) { if (!c.rehat) colOf[c.n] = i + 2; return c.rehat ? '28px' : '62px'; }).join(' ');
+    var sel = ['<span style="grid-column:1;grid-row:1"></span>'];
+    lajur.forEach(function (c, i) {
+      if (c.rehat) sel.push('<span class="jd-rehat" style="grid-column:' + (i + 2) + ';grid-row:1 / span ' + (HARI_JADUAL.length + 1) + '">REHAT</span>');
+      else sel.push('<span class="jd-kepala" style="grid-column:' + (i + 2) + ';grid-row:1"><b>' + c.n + '</b><span>' + keJam(c.mula) + '</span></span>');
+    });
+    var bilKelas = {}, bilLain = 0;
+    HARI_JADUAL.forEach(function (h, ri) {
+      var r = ri + 2, guna = {};
+      sel.push('<span class="jd-hari' + (h === hariIniNo ? ' kini' : '') + '" style="grid-row:' + r + '">' + NAMA_HARI[h].slice(0, 3) + '</span>');
+      j.slot.filter(function (s) { return s.hari === h; }).forEach(function (s) {
+        var akhir = s.waktu + s.panjang - 1;
+        if (!colOf[s.waktu] || !colOf[akhir]) return; // di luar bilangan waktu semasa
+        for (var w = s.waktu; w <= akhir; w++) guna[w] = 1;
+        var k = s.kelas_id && cariKelas(s.kelas_id), wk = k ? warna(k.warna) : null;
+        var label = k ? k.nama : s.teks;
+        if (k) bilKelas[k.id] = (bilKelas[k.id] || 0) + s.panjang; else bilLain += s.panjang;
+        sel.push('<button class="jd-slot' + (k ? '' : ' lain') + '" data-act="jd-isi" data-id="' + s.id + '" style="grid-column:' + colOf[s.waktu] + ' / ' + (colOf[akhir] + 1) + ';grid-row:' + r + (wk ? ';background:' + wk.g + ';color:#fff' : '') + '" aria-label="' + esc(NAMA_HARI[h] + ' waktu ' + s.waktu + (s.panjang > 1 ? '–' + akhir : '') + ': ' + label) + '">' + esc(label) + (k && k.subjek ? '<small>' + esc(k.subjek) + '</small>' : '') + '</button>');
+      });
+      for (var n = 1; n <= t.jadual_bil; n++) if (!guna[n]) sel.push('<button class="jd-kosong" data-act="jd-isi" data-hari="' + h + '" data-waktu="' + n + '" style="grid-column:' + colOf[n] + ';grid-row:' + r + '" aria-label="' + NAMA_HARI[h] + ' waktu ' + n + ' kosong"></button>');
+    });
+    var jum = Object.keys(bilKelas).reduce(function (a, id) { return a + bilKelas[id]; }, 0) + bilLain;
+    var cip = Object.keys(bilKelas).map(function (id) { var k = cariKelas(id), w = warna(k.warna); return '<span class="chip" style="background:' + w.g + ';color:#fff">' + esc(k.nama) + ' · ' + bilKelas[id] + ' waktu</span>'; }).join('') +
+      (bilLain ? '<span class="chip" style="background:var(--soft);color:var(--sub)">Lain-lain · ' + bilLain + ' waktu</span>' : '');
+    $app.innerHTML = '<div class="page">' +
+      '<div class="between">' + j.kepala + '<button class="icon-btn" data-act="jd-tetapan" aria-label="Tetapan waktu sekolah" title="Tetapan waktu sekolah">' + I.gear + '</button></div>' +
+      '<div class="card jd-kad"><div class="jd-skrol"><div class="jd-grid" style="grid-template-columns:' + cols + ';grid-template-rows:44px repeat(' + HARI_JADUAL.length + ', 52px)">' + sel.join('') + '</div></div></div>' +
+      '<p class="sub" style="margin:0">' + jum + ' waktu seminggu · leret ke kanan untuk waktu seterusnya. Tekan petak kosong untuk isi, petak berisi untuk ubah.</p>' +
+      (cip ? '<div class="row" style="gap:8px;flex-wrap:wrap">' + cip + '</div>' : '') +
+    '</div>';
+  }
+  function sheetIsiJadual(el) {
+    var j = S.jd, s = el.dataset.id ? j.slot.filter(function (x) { return x.id === el.dataset.id; })[0] : null;
+    var hari = s ? s.hari : +el.dataset.hari, waktu = s ? s.waktu : +el.dataset.waktu, panjang = s ? s.panjang : 1;
+    var c = infoWaktu(j.t, waktu);
+    var kelasChip = S.kelas.map(function (k) {
+      return '<label class="chip-radio"><input type="radio" name="kelas" value="' + k.id + '"' + (s && s.kelas_id === k.id ? ' checked' : '') + '><span>' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</span></label>';
+    }).join('');
+    openSheet('<form class="stack" style="gap:14px" data-form="jadual" data-id="' + (s ? s.id : '') + '" data-hari="' + hari + '" data-waktu="' + waktu + '" novalidate>' +
+      '<div class="between"><div><h2>' + NAMA_HARI[hari] + ' · Waktu ' + waktu + '</h2><span class="sub">' + keJam(c.mula) + ' – ' + keJam(c.tamat) + '</span></div><button class="icon-sm" type="button" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
+      (kelasChip ? '<fieldset class="tangani-pilih"><legend class="field"><span>Kelas</span></legend>' + kelasChip + '</fieldset>' : '') +
+      '<label class="field"><span>Atau tulis sendiri</span><input class="input" name="teks" maxlength="40" value="' + esc(s && s.teks ? s.teks : '') + '" placeholder="cth. Mesyuarat, Relief, Kokurikulum"></label>' +
+      '<div class="between"><div><span class="sub" style="display:block">Panjang</span><b data-jd-masa>' + labelPanjang(waktu, panjang) + '</b></div>' +
+        '<div class="row" style="gap:8px"><button class="icon-btn" type="button" data-act="jd-panjang" data-d="-1" aria-label="Kurang satu waktu">−</button><b data-jd-pj style="min-width:20px;text-align:center;font-size:18px">' + panjang + '</b><button class="icon-btn" type="button" data-act="jd-panjang" data-d="1" aria-label="Tambah satu waktu">+</button></div></div>' +
+      '<input type="hidden" name="panjang" value="' + panjang + '">' +
+      '<p class="error" data-err style="margin:0"></p><button class="btn block" type="submit">Simpan</button>' +
+      (s ? '<button class="btn ghost block" type="button" data-act="jd-kosongkan" data-id="' + s.id + '" style="color:var(--danger)">Kosongkan petak</button>' : '') +
+    '</form>', { label: 'Isi jadual' });
+  }
+  function labelPanjang(waktu, panjang) {
+    var a = infoWaktu(S.jd.t, waktu), b = infoWaktu(S.jd.t, waktu + panjang - 1);
+    return panjang + ' waktu' + (a && b ? ' · ' + keJam(a.mula) + ' – ' + keJam(b.tamat) : '');
+  }
+  function ubahPanjangJadual(el) {
+    var form = el.closest('form'), inp = form.panjang, n = Math.max(1, Math.min(8, +inp.value + (+el.dataset.d)));
+    var waktu = +form.dataset.waktu;
+    if (waktu + n - 1 > S.jd.t.jadual_bil) n = S.jd.t.jadual_bil - waktu + 1;
+    inp.value = n;
+    form.querySelector('[data-jd-pj]').textContent = n;
+    form.querySelector('[data-jd-masa]').textContent = labelPanjang(waktu, n);
+  }
+  async function simpanJadual(form) {
+    var j = S.jd, err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
+    var hari = +form.dataset.hari, waktu = +form.dataset.waktu, panjang = +form.panjang.value, id = form.dataset.id;
+    var teks = form.teks.value.trim(), kelas = (form.querySelector('input[name=kelas]:checked') || {}).value || null;
+    if (teks) kelas = null; // tulisan sendiri mengatasi pilihan kelas
+    if (!teks && !kelas) { err.textContent = 'Pilih kelas atau tulis sendiri.'; return; }
+    var akhir = waktu + panjang - 1, rs = j.t.jadual_rehat_selepas;
+    if (akhir > j.t.jadual_bil) { err.textContent = 'Melebihi bilangan waktu sehari (' + j.t.jadual_bil + ').'; return; }
+    if (rs > 0 && rs < j.t.jadual_bil && waktu <= rs && akhir > rs) { err.textContent = 'Slot tidak boleh merentasi waktu rehat. Buat dua slot berasingan.'; return; }
+    var tindih = j.slot.filter(function (s) { return s.hari === hari && s.id !== id && s.waktu <= akhir && s.waktu + s.panjang - 1 >= waktu; })[0];
+    if (tindih) { var tk = tindih.kelas_id && cariKelas(tindih.kelas_id); err.textContent = 'Bertindih dengan ' + (tk ? tk.nama : tindih.teks) + ' (waktu ' + tindih.waktu + '). Pendekkan atau kosongkan slot itu dahulu.'; return; }
+    btn.disabled = true; err.textContent = '';
+    var data = { hari: hari, waktu: waktu, panjang: panjang, kelas_id: kelas, teks: teks || null };
+    var r = id ? await sb.from('jadual').update(data).eq('id', id) : await sb.from('jadual').insert(data);
+    if (r.error) { btn.disabled = false; err.textContent = rangkaianGagal(r.error) ? 'Perlu internet untuk simpan jadual.' : errMsg(r.error); return; }
+    closeSheet(); tandaDisimpan(); renderJadual(j.kelasId);
+  }
+  async function kosongkanJadual(id) {
+    var j = S.jd, s = j.slot.filter(function (x) { return x.id === id; })[0];
+    var r = await sb.from('jadual').delete().eq('id', id);
+    if (r.error) { toast(rangkaianGagal(r.error) ? 'Perlu internet.' : errMsg(r.error)); return; }
+    closeSheet(); renderJadual(j.kelasId);
+    toast('Petak dikosongkan.', s ? async function () {
+      var u = await sb.from('jadual').insert({ hari: s.hari, waktu: s.waktu, panjang: s.panjang, kelas_id: s.kelas_id, teks: s.teks });
+      if (u.error) toast(errMsg(u.error)); else renderJadual(j.kelasId);
+    } : null);
+  }
+  function sheetTetapanJadual() {
+    var t = S.jd.t;
+    openSheet('<form class="stack" style="gap:12px" data-form="jadual-tetapan" novalidate>' +
+      '<div class="between"><h2>Waktu sekolah</h2><button class="icon-sm" type="button" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
+      '<p class="sub" style="margin:0">Tetapkan sekali. Masa setiap waktu dalam jadual dikira daripada tetapan ini.</p>' +
+      '<div class="jd-tetap">' +
+        '<label class="field"><span>Waktu 1 mula</span><input class="input" type="time" name="mula" value="' + esc(t.jadual_mula) + '" required></label>' +
+        '<label class="field"><span>Satu waktu (minit)</span><input class="input" type="number" inputmode="numeric" name="minit" min="10" max="120" value="' + t.jadual_minit + '"></label>' +
+        '<label class="field"><span>Bilangan waktu sehari</span><input class="input" type="number" inputmode="numeric" name="bil" min="1" max="16" value="' + t.jadual_bil + '"></label>' +
+        '<label class="field"><span>Rehat selepas waktu</span><input class="input" type="number" inputmode="numeric" name="rs" min="0" max="16" value="' + t.jadual_rehat_selepas + '"></label>' +
+        '<label class="field"><span>Rehat (minit)</span><input class="input" type="number" inputmode="numeric" name="rm" min="0" max="90" value="' + t.jadual_rehat_minit + '"></label>' +
+      '</div>' +
+      '<p class="sub" style="margin:0">Tiada rehat? Isi 0.</p>' +
+      '<p class="error" data-err style="margin:0"></p><button class="btn block" type="submit">Simpan</button>' +
+    '</form>', { label: 'Waktu sekolah' });
+  }
+  async function simpanTetapanJadual(form) {
+    var err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
+    var d = { jadual_mula: form.mula.value, jadual_minit: +form.minit.value, jadual_bil: +form.bil.value, jadual_rehat_selepas: +form.rs.value, jadual_rehat_minit: +form.rm.value };
+    if (!/^\d{1,2}:\d{2}$/.test(d.jadual_mula)) { err.textContent = 'Masa mula tidak sah.'; return; }
+    if (!(d.jadual_minit >= 10 && d.jadual_minit <= 120)) { err.textContent = 'Satu waktu mesti 10–120 minit.'; return; }
+    if (!(d.jadual_bil >= 1 && d.jadual_bil <= 16)) { err.textContent = 'Bilangan waktu mesti 1–16.'; return; }
+    if (!(d.jadual_rehat_selepas >= 0 && d.jadual_rehat_selepas <= 16) || !(d.jadual_rehat_minit >= 0 && d.jadual_rehat_minit <= 90)) { err.textContent = 'Semak tetapan rehat.'; return; }
+    if (minitKe(d.jadual_mula) + d.jadual_bil * d.jadual_minit + d.jadual_rehat_minit > 24 * 60) { err.textContent = 'Waktu melebihi tengah malam.'; return; }
+    btn.disabled = true; err.textContent = '';
+    var r = await sb.from('tetapan_guru').upsert(Object.assign({ guru_id: uid() }, d), { onConflict: 'guru_id' });
+    if (r.error) { btn.disabled = false; err.textContent = rangkaianGagal(r.error) ? 'Perlu internet untuk simpan.' : errMsg(r.error); return; }
+    closeSheet(); tandaDisimpan(); renderJadual(S.jd.kelasId);
+  }
+
+  /* ---------- Pengajaran: belajar sampai mana (subtopik PBD + catatan) ----------
+     Satu "Rekod pengajaran" = tarikh + subtopik diajar (boleh banyak) + catatan → tanda ✓ sekali gus. */
+  async function renderPengajaran(kelasId) {
+    var k = cariKelas(kelasId);
+    if (!k) return go('#/');
+    var hash = location.hash, kepala = kepalaModul(k, 'pengajaran', 'Pengajaran');
+    if (!(S.aj && S.aj.kelasId === kelasId)) $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
+    var res = await Promise.all([
+      sb.from('pbd_item').select('id,tajuk,urutan,pbd_sub(id,tajuk,urutan)').eq('subjek', subjekKunci(k)).order('urutan'),
+      sb.from('pengajaran').select('id,tarikh,catatan,dicipta,pengajaran_sub(sub_id)').eq('kelas_id', kelasId).order('tarikh', { ascending: false }).order('dicipta', { ascending: false }).limit(500)
+    ]);
+    if (location.hash !== hash) return;
+    var e = res[0].error || res[1].error;
+    if (e) { $app.innerHTML = '<div class="page">' + kepala + '<div class="card empty"><p class="sub">' + esc(rangkaianGagal(e) ? 'Perlu internet untuk buka Pengajaran.' : errMsg(e)) + '</p></div></div>'; return; }
+    var bab = (res[0].data || []).map(function (b) { b.pbd_sub = (b.pbd_sub || []).sort(function (x, y) { return x.urutan - y.urutan; }); return b; });
+    S.aj = { kelasId: kelasId, bab: bab, rekod: res[1].data || [], kepala: kepala };
+    lukisPengajaran();
+  }
+  function ringkasAjar(aj) {
+    var diajar = {}, terakhir = {}, namaSub = {};
+    aj.bab.forEach(function (b) { b.pbd_sub.forEach(function (s) { namaSub[s.id] = s.tajuk; }); });
+    // rekod disusun terbaru dahulu → tarikh pertama diajar = yang paling lama
+    aj.rekod.forEach(function (r) { (r.pengajaran_sub || []).forEach(function (x) { diajar[x.sub_id] = r.tarikh; }); });
+    var akhir = aj.rekod.filter(function (r) { return (r.pengajaran_sub || []).length; })[0];
+    if (akhir) akhir.pengajaran_sub.forEach(function (x) { terakhir[x.sub_id] = 1; });
+    var jum = 0, siap = 0;
+    aj.bab.forEach(function (b) { b.pbd_sub.forEach(function (s) { jum++; if (diajar[s.id]) siap++; }); });
+    return { diajar: diajar, terakhir: terakhir, akhir: akhir, jum: jum, siap: siap, pct: jum ? Math.round(siap / jum * 100) : 0, namaSub: namaSub };
+  }
+  function lukisPengajaran() {
+    var aj = S.aj, g = ringkasAjar(aj);
+    var kemajuan = '<div class="card stack" style="padding:16px;gap:10px">' +
+      '<div class="between"><b>Kemajuan silibus</b><b style="font-size:22px;color:var(--acc)">' + g.pct + '%</b></div>' +
+      '<div class="meter"><span style="width:' + Math.max(g.pct, 2) + '%;background:var(--acc)"></span></div>' +
+      '<span class="sub">' + (g.jum ? g.siap + ' daripada ' + g.jum + ' subtopik sudah diajar' : 'Belum ada subtopik. Tambah Bab & subtopik dalam Penilaian → PBD.') +
+        (g.akhir ? ' · terakhir ' + esc(tarikhPendek(g.akhir.tarikh)) : '') + '</span></div>';
+    var babHtml = aj.bab.map(function (b) {
+      var s = b.pbd_sub, n = s.filter(function (x) { return g.diajar[x.id]; }).length;
+      var lencana = !s.length ? '' : n === s.length ? '<span class="chip" style="background:#D1FAE5;color:#047857">' + n + '/' + s.length + ' ✓</span>' : '<span class="chip" style="background:var(--tint-now);color:var(--acc)">' + n + '/' + s.length + '</span>';
+      return '<div class="card aj-bab"><div class="between aj-bab-tajuk"><b>' + esc(b.tajuk) + '</b>' + lencana + '</div>' +
+        (s.length ? s.map(function (x) {
+          var d = g.diajar[x.id], akhir = g.terakhir[x.id];
+          return '<div class="aj-sub' + (d ? ' ya' : '') + (akhir ? ' akhir' : '') + '"><span class="aj-tanda" aria-hidden="true">' + (d ? I.check : '') + '</span><span class="grow">' + esc(x.tajuk) + '</span>' +
+            (d ? '<span class="aj-tarikh">' + esc(tarikhPendek(d)) + (akhir ? ' · terakhir' : '') + '</span>' : '<span class="sr">belum diajar</span>') + '</div>';
+        }).join('') : '<p class="sub" style="margin:4px 0 6px">Tiada subtopik — tambah dalam Penilaian.</p>') + '</div>';
+    }).join('');
+    var sejarah = aj.rekod.map(function (r) {
+      var subs = (r.pengajaran_sub || []).map(function (x) { return g.namaSub[x.sub_id]; }).filter(Boolean);
+      return '<div class="aj-rekod"><div class="between"><b style="color:var(--acc);font-size:13px">' + esc(tarikhPendek(r.tarikh)) + '</b><button class="icon-sm" data-act="aj-padam" data-id="' + r.id + '" aria-label="Padam rekod ' + esc(tarikhPendek(r.tarikh)) + '">' + I.trash + '</button></div>' +
+        (subs.length ? '<b style="font-size:14px">' + esc(subs.join(', ')) + '</b>' : '') +
+        (r.catatan ? '<span class="sub" style="white-space:pre-line">' + esc(r.catatan) + '</span>' : '') + '</div>';
+    }).join('');
+    $app.innerHTML = '<div class="page">' + aj.kepala + kemajuan +
+      '<button class="btn block" data-act="aj-rekod">+ Rekod pengajaran</button>' +
+      (aj.bab.length ? '<span class="section-title">Bab &amp; subtopik</span>' + babHtml : '') +
+      '<span class="section-title">Sejarah pengajaran' + (aj.rekod.length ? ' (' + aj.rekod.length + ')' : '') + '</span>' +
+      (sejarah ? '<div class="card" style="padding:4px 16px">' + sejarah + '</div>' : '<div class="card empty"><p class="sub">Belum ada rekod. Tekan + Rekod pengajaran selepas mengajar.</p></div>') +
+    '</div>';
+  }
+  function sheetRekodAjar() {
+    var aj = S.aj, g = ringkasAjar(aj);
+    var pilih = aj.bab.filter(function (b) { return b.pbd_sub.length; }).map(function (b) {
+      return '<span class="section-title" style="margin:6px 0 0">' + esc(b.tajuk) + '</span><div class="row" style="gap:8px;flex-wrap:wrap">' +
+        b.pbd_sub.map(function (x) { return '<label class="chip-radio aj-pilih' + (g.diajar[x.id] ? ' sudah' : '') + '"><input type="checkbox" name="sub" value="' + x.id + '"><span>' + esc(x.tajuk) + '</span></label>'; }).join('') + '</div>';
+    }).join('');
+    openSheet('<form class="stack" style="gap:12px;flex:1;min-height:0" data-form="pengajaran" novalidate>' +
+      '<div class="between"><h2>Rekod pengajaran</h2><button class="icon-sm" type="button" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
+      '<div class="sheet-scroll" style="gap:12px;padding:2px">' +
+        '<label class="field"><span>Tarikh</span><input class="input" type="date" name="tarikh" value="' + hariIni() + '" max="' + hariIni() + '" required></label>' +
+        (pilih ? '<fieldset class="tangani-pilih" style="display:flex;flex-direction:column;gap:6px"><legend class="field"><span>Subtopik yang diajar (boleh pilih lebih dari satu)</span></legend>' + pilih +
+          '<span class="sub">Pudar = sudah diajar sebelum ini (boleh pilih lagi untuk ulang kaji).</span></fieldset>'
+          : '<p class="sub" style="margin:0">Belum ada subtopik. Cikgu masih boleh simpan catatan sahaja.</p>') +
+        '<label class="field"><span>Catatan (pilihan)</span><textarea class="input catatan-in" name="catatan" maxlength="500" rows="3" placeholder="cth. Habis m/s 36, latihan 2.4 jadi homework"></textarea></label>' +
+      '</div>' +
+      '<p class="error" data-err style="margin:0"></p><button class="btn block" type="submit">Simpan</button>' +
+    '</form>', { label: 'Rekod pengajaran', tall: true });
+  }
+  async function simpanPengajaran(form) {
+    var aj = S.aj, err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
+    var tarikh = form.tarikh.value, catatan = form.catatan.value.trim();
+    var subs = Array.prototype.map.call(form.querySelectorAll('input[name=sub]:checked'), function (x) { return x.value; });
+    if (!tarikh) { err.textContent = 'Pilih tarikh.'; return; }
+    if (tarikh > hariIni()) { err.textContent = 'Tidak boleh rekod tarikh akan datang.'; return; }
+    if (!subs.length && !catatan) { err.textContent = 'Pilih sekurang-kurangnya satu subtopik atau tulis catatan.'; return; }
+    btn.disabled = true; err.textContent = '';
+    var r = await sb.from('pengajaran').insert({ kelas_id: aj.kelasId, tarikh: tarikh, catatan: catatan || null }).select('id').single();
+    if (r.error) { btn.disabled = false; err.textContent = rangkaianGagal(r.error) ? 'Perlu internet untuk simpan.' : errMsg(r.error); return; }
+    if (subs.length) {
+      var r2 = await sb.from('pengajaran_sub').insert(subs.map(function (s) { return { pengajaran_id: r.data.id, sub_id: s }; }));
+      if (r2.error) { await sb.from('pengajaran').delete().eq('id', r.data.id); btn.disabled = false; err.textContent = errMsg(r2.error); return; }
+    }
+    closeSheet(); tandaDisimpan(); renderPengajaran(aj.kelasId);
+  }
+  async function padamPengajaran(id) {
+    var aj = S.aj, r0 = aj.rekod.filter(function (x) { return x.id === id; })[0];
+    if (!r0 || !confirm('Padam rekod pengajaran ' + tarikhPendek(r0.tarikh) + '?\nTanda ✓ subtopik daripada rekod ini juga akan hilang.')) return;
+    var r = await sb.from('pengajaran').delete().eq('id', id);
+    if (r.error) { toast(rangkaianGagal(r.error) ? 'Perlu internet.' : errMsg(r.error)); return; }
+    toast('Rekod dipadam.'); renderPengajaran(aj.kelasId);
   }
 
   /* ---------- Halaman kelas ---------- */
@@ -3592,6 +3860,12 @@
     'set-mod': function (el) { pref.set('mod', el.dataset.mod); applyTheme(); sheetTema(); rerenderBelakang(); },
     'set-tema': function (el) { pref.set('tema', el.dataset.tema); applyTheme(); sheetTema(); },
     'sheet-close': function () { closeSheet(); },
+    'jd-isi': function (el) { sheetIsiJadual(el); },
+    'jd-panjang': function (el) { ubahPanjangJadual(el); },
+    'jd-kosongkan': function (el) { kosongkanJadual(el.dataset.id); },
+    'jd-tetapan': function () { sheetTetapanJadual(); },
+    'aj-rekod': function () { sheetRekodAjar(); },
+    'aj-padam': function (el) { padamPengajaran(el.dataset.id); },
     'sheet-close-bg': function (el, e) { if (e.target === el) closeSheet(); },
     'tambah-kelas': function () { sheetKelasBaru(); },
     'pilih-warna': function (el) {
@@ -3764,6 +4038,9 @@
     'buku-tambah': simpanTambahBuku,
     'kutipan-tarikh': simpanTarikhKutipan,
     'tangani': simpanTangani,
+    'jadual': simpanJadual,
+    'jadual-tetapan': simpanTetapanJadual,
+    'pengajaran': simpanPengajaran,
     'pbd-tulis': simpanBab,
     'gred': function (form) { return simpanGred(form, false); },
     'had': simpanHad,
