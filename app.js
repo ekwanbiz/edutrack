@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '53';
+  var VERSI = '54';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -460,6 +460,7 @@
       if (h[0] === 'kelas' && h[1]) return renderKelas(h[1]);
       if (h[0] === 'urus' && h[1] === 'kelas' && h[2]) return renderUrusKelas(h[2]);
       if (h[0] === 'urus') return renderUrus();
+      if (h[0] === 'modul' && h[1] === 'murid' && h[2]) return renderSenaraiMurid(h[2]);
       if (h[0] === 'modul' && h[1] === 'attendx' && h[2]) return renderAttendX(h[2], h[3]);
       if (h[0] === 'modul' && h[1] === 'tasktrack' && h[2] && (h[3] === 'kr' || h[3] === 'buku')) return renderTaskTrack(h[2], h[3]);
       if (h[0] === 'modul' && h[1] === 'tasktrack' && h[2] && h[3]) return renderTugasan(h[2], h[3]);
@@ -933,15 +934,15 @@
     sheetNotif(kelasId, n.id);
   }
 
-  function sheetMurid(kelasId, fokusCari) {
+  // Versi 54 (permintaan cikgu: "pelik bila tekan profil murid terus naik senarai"): senarai murid kini HALAMAN penuh
+  // seperti modul lain (dahulu panel yang naik dari bawah). Kotak Murid & cip "n murid" kedua-duanya buka halaman ini.
+  function renderSenaraiMurid(kelasId) {
     var k = cariKelas(kelasId);
-    if (!k) return;
-    openSheet(
-      '<div class="between"><h2>Murid ' + esc(k.nama) + ' <span style="color:var(--acc)" data-bil>(' + bilMurid(k.id) + ')</span></h2><button class="icon-sm" data-act="sheet-close" aria-label="Tutup senarai">' + I.close + '</button></div>' +
-      '<label class="search" style="box-shadow:none;background:var(--soft)">' + I.search + '<span class="sr">Cari nama murid</span><input type="search" data-input="cari-murid" data-id="' + k.id + '" placeholder="Cari nama murid" autocomplete="off"></label>' +
-      '<div class="sheet-scroll" data-murid-list>' + senaraiMuridHtml(k.id, '') + '</div>' +
-      '<a class="btn secondary block" href="#/urus/kelas/' + k.id + '">Setting murid kelas ini</a>',
-      { tall: true, label: 'Senarai murid', focus: fokusCari ? 'input[data-input=cari-murid]' : null });
+    if (!k) return go('#/');
+    $app.innerHTML = '<div class="page">' + kepalaModul(k, 'profil', 'Murid') +
+      '<label class="search">' + I.search + '<span class="sr">Cari nama murid</span><input type="search" data-input="cari-murid" data-id="' + k.id + '" placeholder="Cari nama murid (' + bilMurid(k.id) + ')" autocomplete="off"></label>' +
+      '<div class="card" style="padding:4px 14px" data-murid-list>' + senaraiMuridHtml(k.id, '') + '</div>' +
+    '</div>';
   }
   function senaraiMuridHtml(kelasId, q) {
     var list = muridKelas(kelasId).filter(function (m) { return !q || m.nama.toLowerCase().indexOf(q.toLowerCase()) >= 0; });
@@ -3487,7 +3488,7 @@
     'kutip-tutup': function () { hentiScanner(); go('#/modul/tasktrack/' + S.tt.kelasId + '/' + S.tt.tugasan.id); },
     'ax-semua': function () { simpanSemuaHadir(); },
     'ax-pilih': function (el) { closeSheet(); setHadir(el.dataset.id, el.dataset.hadir === '1', el.dataset.sebab || null); },
-    'senarai-murid': function (el) { sheetMurid(el.dataset.id, !!el.dataset.cari); },
+    'senarai-murid': function (el) { go('#/modul/murid/' + el.dataset.id); },
     'profil-murid': function (el) { go('#/murid/' + el.dataset.id); },
     'tdk-kelas': function (el) { if (!tinggalTdk()) return; S.kelasTerakhir = el.dataset.id; S.tdk = null; muatTindakan(location.hash.split('/')[2], el.dataset.id); },
     'tdk-hadir': function (el) { var on = el.getAttribute('aria-pressed') === 'true'; if (on) return; tdkHadir(el.dataset.v === '1', null); },
@@ -3563,7 +3564,7 @@
       var list = $app.querySelector('[data-home-list]');
       if (list) list.innerHTML = homeList();
     } else if (el.dataset.input === 'cari-murid') {
-      var box = $sheet.querySelector('[data-murid-list]');
+      var box = $app.querySelector('[data-murid-list]');
       if (box) box.innerHTML = senaraiMuridHtml(el.dataset.id, el.value.trim());
     } else if (el.dataset.input === 'tdk-bab' && S.tdk) {
       S.tdk.babPilih = el.value; lukisTindakan();
