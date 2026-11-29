@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '93';
+  var VERSI = '94';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3649,8 +3649,9 @@
       // Versi 92 (permintaan cikgu): butang Kongsi dibuang dari profil Murid — perkongsian akan dibuat dari Report.
       (false && links.length ? '<button class="btn secondary block" data-act="kongsi-murid" data-id="' + m.id + '">' + I.share + ' Kongsi ringkasan kepada ibu bapa</button>' : '') +
       // Versi 57 (permintaan cikgu): Catatan di bawah sekali.
-      '<span class="section-title">Catatan</span>' +
-      '<div class="card stack" style="padding:14px 16px;gap:10px" data-catatan-box>' +
+      // Versi 94 (permintaan cikgu): Catatan = butang buka/tutup (tertutup secara lalai); tekan → terbuka & skrol ke situ.
+      '<button class="aj-sejarah-btn" data-act="cat-buka" aria-expanded="false">' + I.edit + '<span class="grow">Catatan</span><span class="chip" data-cat-bil hidden></span><span class="aj-panah">' + I.chev + '</span></button>' +
+      '<div class="card stack" style="padding:14px 16px;gap:10px" data-catatan-box hidden>' +
         '<form class="row" style="gap:8px;align-items:flex-end" data-form="catatan" data-id="' + m.id + '" novalidate><textarea class="input grow catatan-in" name="teks" maxlength="500" rows="1" placeholder="cth. Lupa bawa buku, jumpa ibu bapa…" aria-label="Catatan baharu"></textarea><button class="btn" type="submit" style="min-height:48px">Simpan</button></form>' +
         '<div data-catatan><span class="sub">Memuatkan…</span></div>' +
       '</div>' +
@@ -3954,6 +3955,8 @@
     if (!el) return;
     if (r.error) { el.innerHTML = '<span class="sub">' + esc(errMsg(r.error)) + '</span>'; return; }
     var list = r.data || [];
+    var bil = $app.querySelector('[data-cat-bil]');
+    if (bil) { bil.textContent = list.length; bil.hidden = !list.length; bil.style.cssText = 'background:var(--tint-now);color:var(--acc)'; }
     el.innerHTML = list.length ? list.map(function (c) {
       var d = new Date(c.dicipta);
       return '<div class="catatan-row"><span class="grow"><span style="display:block;white-space:pre-wrap">' + esc(c.teks) + '</span><span class="sub">' + esc(labelTarikh(isoTarikh(d), true).replace('Hari ini · ', 'Hari ini, ')) + ' · ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + '</span></span><button class="icon-sm" data-act="catatan-padam" data-id="' + c.id + '" aria-label="Padam catatan">' + I.trash + '</button></div>';
@@ -4110,6 +4113,13 @@
         var b = S.nfBuka && $app.querySelector('[data-act=nf-ditangani]');
         if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
+    },
+    'cat-buka': function (el) {
+      var box = $app.querySelector('[data-catatan-box]'); if (!box) return;
+      var buka = box.hidden; box.hidden = !buka;
+      el.setAttribute('aria-expanded', String(buka));
+      var pn = el.querySelector('.aj-panah'); if (pn) pn.classList.toggle('buka', buka);
+      if (buka) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
     'aj-sejarah': function () {
       if (!S.aj) return;
