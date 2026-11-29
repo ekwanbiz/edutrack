@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '32';
+  var VERSI = '33';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -961,11 +961,8 @@
           '<div class="ax-grid' + (ax.ada ? '' : ' belum') + '" data-ax-grid>' + gridAttendX(murid) + '</div>'
         : '<div class="card empty"><p class="sub">Belum ada murid dalam kelas ini.</p><a class="btn" href="#/urus/kelas/' + k.id + '">Tambah murid</a></div>') +
 
-      '<span class="section-title" style="margin-top:6px">Sejarah</span>' +
-      (ax.sejarah.length ? '<div class="card list-card">' + ax.sejarah.map(function (s) {
-        var on = s.tarikh === ax.tarikh;
-        return '<a class="list-item" href="#/modul/attendx/' + k.id + '/' + s.tarikh + '"' + (on ? ' style="background:var(--tint-now)"' : '') + '><span class="grow"><b style="display:block;font-size:14px">' + esc(labelTarikh(s.tarikh, true)) + '</b><span class="sub">' + (s.jumlah - s.tidak_hadir) + '/' + s.jumlah + ' hadir' + (s.tidak_hadir ? ' · ' + s.tidak_hadir + ' tidak hadir' : '') + '</span></span><span class="muted">' + I.chev + '</span></a>';
-      }).join('') + '</div>' : '<p class="sub">Belum ada rekod kehadiran untuk kelas ini.</p>') +
+      '<span class="section-title" style="margin-top:6px">Sejarah kehadiran</span>' +
+      '<div data-ax-sejarah>' + htmlSejarah() + '</div>' +
     '</div>';
   }
 
@@ -1037,14 +1034,69 @@
     var ax = S.ax, murid = muridKelas(ax.kelasId);
     var tak = murid.filter(function (m) { return ax.rows[m.id] && ax.rows[m.id].hadir === false; }).length;
     ax.sejarah.forEach(function (s) { if (s.tarikh === ax.tarikh) { s.jumlah = murid.length; s.tidak_hadir = tak; } });
-    var items = $app.querySelectorAll('.list-card .list-item');
-    ax.sejarah.forEach(function (s, i) {
-      if (s.tarikh === ax.tarikh && items[i]) {
-        var sub = items[i].querySelector('.sub');
-        if (sub) sub.textContent = (s.jumlah - s.tidak_hadir) + '/' + s.jumlah + ' hadir' + (s.tidak_hadir ? ' · ' + s.tidak_hadir + ' tidak hadir' : '');
-      }
-    });
+    lukisSejarah();
   }
+
+  /* ---------- Sejarah kehadiran (versi 33): pilih tarikh → ringkasan hari itu ----------
+     Kotak pilih tarikh (gaya sama dengan pilih subjek). Tarikh yang sedang dibuka di grid menggunakan rekod
+     semasa (ax.rows); tarikh lain dimuat dari pangkalan data sekali dan disimpan dalam S.ax.sejButir. */
+  function sejarahPilihan() {
+    var ax = S.ax;
+    if (ax.sejPilih && ax.sejarah.some(function (s) { return s.tarikh === ax.sejPilih; })) return ax.sejPilih;
+    var lain = ax.sejarah.filter(function (s) { return s.tarikh !== ax.tarikh; })[0];
+    return (lain || ax.sejarah[0] || {}).tarikh || null;
+  }
+  function ringkasSej(s) { return (s.jumlah - s.tidak_hadir) + '/' + s.jumlah + ' hadir' + (s.tidak_hadir ? ' · ' + s.tidak_hadir + ' tidak hadir' : ''); }
+  function htmlSejarah() {
+    var ax = S.ax, k = cariKelas(ax.kelasId);
+    if (!ax.sejarah.length) return '<p class="sub" style="margin:0">Belum ada rekod kehadiran untuk kelas ini.</p>';
+    var t = sejarahPilihan(), s = ax.sejarah.filter(function (x) { return x.tarikh === t; })[0];
+    ax.sejPilih = t;
+    return '<div class="card stack" style="padding:14px;gap:12px">' +
+      '<div data-sej-pilih>' +
+        '<button type="button" class="input subjek-btn" data-act="sej-buka" aria-expanded="false" aria-haspopup="listbox" aria-label="Pilih tarikh sejarah">' +
+          '<span class="grow"><b style="display:block;font-size:15px">' + esc(labelTarikh(t, true)) + '</b><span class="sub" style="font-weight:500;font-size:13px">' + ringkasSej(s) + '</span></span>' +
+          '<span class="subjek-panah">' + I.chev + '</span></button>' +
+        '<div class="subjek-panel" hidden><div class="subjek-senarai" role="listbox">' + ax.sejarah.map(function (x) {
+          var on = x.tarikh === t;
+          return '<button type="button" class="subjek-item sej-item" role="option" aria-selected="' + on + '" data-sej="' + x.tarikh + '"><span class="grow"><span style="display:block">' + esc(labelTarikh(x.tarikh, true)) + '</span><span class="sub" style="font-weight:500;font-size:13px">' + (x.jumlah - x.tidak_hadir) + '/' + x.jumlah + ' hadir</span></span>' + (x.tidak_hadir ? '<span class="badge" style="background:#FFEDD5;color:#9A3412">' + x.tidak_hadir + ' tak hadir</span>' : '<span class="badge" style="background:var(--tint-now);color:var(--ok)">Semua hadir</span>') + '</button>';
+        }).join('') + '</div></div>' +
+      '</div>' +
+      '<div data-sej-butir>' + htmlButirSej(t) + '</div>' +
+      (t !== ax.tarikh ? '<a class="btn secondary block" href="#/modul/attendx/' + k.id + '/' + t + '">Ubah rekod tarikh ini</a>' : '<p class="sub" style="margin:0;text-align:center">Rekod tarikh ini sedang dibuka di atas.</p>') +
+    '</div>';
+  }
+  function htmlButirSej(t) {
+    var ax = S.ax, murid = muridKelas(ax.kelasId), nama = {};
+    murid.forEach(function (m) { nama[m.id] = m; });
+    var senarai;
+    if (t === ax.tarikh) senarai = Object.keys(ax.rows).filter(function (id) { return ax.rows[id].hadir === false; }).map(function (id) { return { murid_id: id, sebab: ax.rows[id].sebab }; });
+    else senarai = (ax.sejButir || {})[t];
+    if (senarai === undefined) { muatButirSej(t); return '<p class="sub" style="margin:0">Memuatkan…</p>'; }
+    if (senarai === null) return '<p class="sub" style="margin:0">Tidak dapat dimuat. Perlu internet untuk melihat sejarah.</p>';
+    if (!senarai.length) return '<p class="sub" style="margin:0">' + I.check + ' Semua murid hadir.</p>';
+    senarai = senarai.map(function (r) { return { m: nama[r.murid_id], sebab: r.sebab }; }).filter(function (x) { return x.m; }).sort(function (a, b) { return a.m.no - b.m.no; });
+    return '<div class="stack" style="gap:0"><span class="tdk-h" style="margin-bottom:4px">Tidak hadir (' + senarai.length + ')</span>' + senarai.map(function (x) {
+      return '<button class="list-row" data-act="profil-murid" data-id="' + x.m.id + '" style="min-height:44px"><span class="muted" style="width:22px;font-size:12px;font-weight:700">' + x.m.no + '</span><span class="grow" style="font-size:15px;font-weight:600">' + esc(x.m.nama) + '</span>' + (x.sebab ? '<span class="badge" style="background:#FFEDD5;color:#9A3412">' + esc(x.sebab) + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  async function muatButirSej(t) {
+    var ax = S.ax; ax.sejButir = ax.sejButir || {};
+    if (ax.sejMuat === t) return; ax.sejMuat = t;
+    var r = await sb.from('kehadiran').select('murid_id,sebab').eq('kelas_id', ax.kelasId).eq('tarikh', t).eq('hadir', false);
+    if (S.ax !== ax) return;
+    ax.sejMuat = null;
+    ax.sejButir[t] = r.error ? null : (r.data || []);
+    if (ax.sejPilih === t) { var el = $app.querySelector('[data-sej-butir]'); if (el) el.innerHTML = htmlButirSej(t); }
+  }
+  function lukisSejarah() { var el = $app.querySelector('[data-ax-sejarah]'); if (el) el.innerHTML = htmlSejarah(); }
+  document.addEventListener('click', function (e) {
+    var it = e.target.closest('[data-sej]');
+    if (!it || !S.ax) return;
+    S.ax.sejPilih = it.dataset.sej;
+    if (S.ax.sejButir && S.ax.sejButir[it.dataset.sej] === null) delete S.ax.sejButir[it.dataset.sej]; // cuba lagi
+    lukisSejarah();
+  });
 
   function sheetSebab(muridId) {
     var m = muridKelas(S.ax.kelasId).filter(function (x) { return x.id === muridId; })[0];
@@ -2857,6 +2909,11 @@
 
   /* ---------- Tindakan (klik) ---------- */
   var ACT = {
+    'sej-buka': function (el) {
+      var panel = el.parentNode.querySelector('.subjek-panel'), buka = panel.hidden;
+      panel.hidden = !buka; el.setAttribute('aria-expanded', String(buka));
+      if (buka) { var on = panel.querySelector('[aria-selected=true]'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+    },
     'subjek-buka': function (el) {
       var box = el.closest('[data-subjek-pilih]'), panel = box.querySelector('.subjek-panel');
       if (!panel.hidden) { tutupSubjek(box); return; }
