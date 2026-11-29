@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '73';
+  var VERSI = '74';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -468,6 +468,7 @@
       if (h[0] === 'modul' && h[1] === 'murid' && h[2]) return renderSenaraiMurid(h[2]);
       if (h[0] === 'modul' && h[1] === 'pengajaran' && h[2]) return renderPengajaran(h[2]);
       if (h[0] === 'modul' && h[1] === 'jadual' && h[2]) return renderJadual(h[2]);
+      if (h[0] === 'jadual-lihat') return renderJadualLihat();
       if (h[0] === 'jadual') return renderJadual(null);
       if (h[0] === 'modul' && h[1] === 'attendx' && h[2]) return renderAttendX(h[2], h[3]);
       if (h[0] === 'modul' && h[1] === 'tasktrack' && h[2] && (h[3] === 'kr' || h[3] === 'buku')) return renderTaskTrack(h[2], h[3]);
@@ -667,9 +668,49 @@
       '<div class="between"><span class="sub">' + S.kelas.length + ' kelas · ' + muridAktif().length + ' murid</span>' + savedChip() + '</div>' +
       '<div class="stack" data-home-list>' + homeList() + '</div>' +
       // Versi 73 (permintaan cikgu): jadual di bawah halaman utama — senang buka & lihat kelas hari itu.
-      '<div data-home-jadual>' + (S.homeJd ? htmlJadualUtama() : '') + '</div>' +
+      // Versi 74 (permintaan cikgu): bawah sekali hanya SATU butang → gambar jadual penuh skrin (landskap, lihat sahaja).
+      '<a class="hj-btn" href="#/jadual-lihat">' + logo('jadual', 40) + '<span class="grow"><b>Jadual saya</b><span class="sub">Lihat jadual minggu ini</span></span>' + I.chev + '</a>' +
     '</div>';
-    muatJadualUtama();
+  }
+
+  /* ---------- Gambar jadual (versi 74): penuh skrin, landskap, LIHAT SAHAJA ----------
+     Dibuka dari butang "Jadual saya" di halaman utama. Telefon menegak → grid diputar 90° supaya
+     dipapar landskap; telefon mendatar / komputer → terus. Tiada butang ubah: edit dalam kelas → Jadual. */
+  async function renderJadualLihat() {
+    var tutup = '<a class="jl-tutup" href="#/" aria-label="Tutup jadual">' + I.close + '</a>';
+    $app.innerHTML = '<div class="jl"><div class="jl-putar"><p class="sub" style="margin:auto">Memuatkan jadual…</p>' + tutup + '</div></div>';
+    var res = await Promise.all([
+      sb.from('tetapan_guru').select('jadual_mula,jadual_minit,jadual_bil,jadual_rehat_selepas,jadual_rehat_minit').maybeSingle(),
+      sb.from('jadual').select('id,hari,waktu,panjang,kelas_id,teks')
+    ]);
+    if (location.hash !== '#/jadual-lihat') return;
+    var e = res[0].error || res[1].error, box = $app.querySelector('.jl-putar');
+    if (e) { box.innerHTML = '<p class="sub" style="margin:auto">' + esc(rangkaianGagal(e) ? 'Perlu internet untuk buka jadual.' : errMsg(e)) + '</p>' + tutup; return; }
+    var t = Object.assign({}, TJ_ASAL, res[0].data || {});
+    t.jadual_mula = String(t.jadual_mula).slice(0, 5);
+    var slot = res[1].data || [], lajur = lajurJadual(t), colOf = {}, kini = new Date().getDay();
+    var cols = '54px ' + lajur.map(function (c, i) { if (!c.rehat) colOf[c.n] = i + 2; return c.rehat ? 'minmax(22px, .4fr)' : 'minmax(0, 1fr)'; }).join(' ');
+    var sel = ['<span style="grid-column:1;grid-row:1"></span>'];
+    lajur.forEach(function (c, i) {
+      if (c.rehat) sel.push('<span class="jd-rehat" style="grid-column:' + (i + 2) + ';grid-row:1 / span ' + (HARI_JADUAL.length + 1) + '">REHAT</span>');
+      else sel.push('<span class="jd-kepala" style="grid-column:' + (i + 2) + ';grid-row:1"><b>' + c.n + '</b><span>' + keJam(c.mula) + '</span></span>');
+    });
+    HARI_JADUAL.forEach(function (h, ri) {
+      var r = ri + 2, guna = {};
+      sel.push('<span class="jd-hari' + (h === kini ? ' kini' : '') + '" style="grid-row:' + r + ';position:static">' + NAMA_HARI[h].slice(0, 3) + '</span>');
+      slot.filter(function (s) { return s.hari === h; }).forEach(function (s) {
+        var akhir = s.waktu + s.panjang - 1;
+        if (!colOf[s.waktu] || !colOf[akhir]) return;
+        for (var w = s.waktu; w <= akhir; w++) guna[w] = 1;
+        var k = s.kelas_id && cariKelas(s.kelas_id), wk = k ? warna(k.warna) : null;
+        sel.push('<span class="jd-slot' + (k ? '' : ' lain') + '" style="grid-column:' + colOf[s.waktu] + ' / ' + (colOf[akhir] + 1) + ';grid-row:' + r + (wk ? ';background:' + wk.g + ';color:#fff' : '') + '">' + esc(k ? k.nama : s.teks) + (k && k.subjek ? '<small>' + esc(k.subjek) + '</small>' : '') + '</span>');
+      });
+      for (var n = 1; n <= t.jadual_bil; n++) if (!guna[n]) sel.push('<span class="jl-kosong" style="grid-column:' + colOf[n] + ';grid-row:' + r + '"></span>');
+    });
+    var nama = (S.profil && S.profil.nama) || '';
+    box.innerHTML = '<div class="jl-atas"><span class="brand-mark" style="width:28px;height:28px">' + I.mark.replace(/width="34" height="34"/, 'width="28" height="28"') + '</span><b>Jadual ' + esc(nama ? 'Cikgu ' + nama.replace(/^\s*(cikgu|cg\.?)\s+/i, '') : '') + '</b>' +
+        (slot.length ? '' : '<span class="sub">· belum diisi — isi dalam kelas → Jadual</span>') + '</div>' +
+      '<div class="jl-grid" style="grid-template-columns:' + cols + ';grid-template-rows:40px repeat(' + HARI_JADUAL.length + ', minmax(0, 1fr))">' + sel.join('') + '</div>' + tutup;
   }
 
   /* ---------- Jadual di halaman utama (versi 73) ----------
