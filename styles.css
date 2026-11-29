@@ -469,3 +469,16 @@ input[type="date"].input { min-height: 48px; }
 /* ---------- Versi 44: bilangan TP ikut kelas ---------- */
 .tp-pilih { grid-template-columns: repeat(var(--bil, 6), minmax(0, 1fr)); }
 .seg.bil-tp button { padding: 8px 2px; font-size: 13px; }
+/* ---------- Versi 45: jadual TP dalam halaman Bab ---------- */
+.pbd-jadual { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.pbd-jadual table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+.pbd-jadual th, .pbd-jadual td { border-bottom: 1px solid var(--line); padding: 4px; text-align: center; }
+.pbd-jadual tr:last-child th, .pbd-jadual tr:last-child td { border-bottom: none; }
+.pbd-jadual thead th { position: sticky; top: 0; background: var(--card); font-size: 13px; font-weight: 800; color: var(--sub); padding: 10px 4px; z-index: 1; }
+.pbd-jadual thead th a { display: block; min-width: 44px; padding: 6px 4px; border-radius: 10px; background: var(--tint); color: var(--acc); text-decoration: none; }
+.pbd-jadual .nm { position: sticky; left: 0; z-index: 2; background: var(--card); text-align: left; min-width: 118px; max-width: 132px; padding: 6px 8px; font-size: 13px; font-weight: 700; line-height: 1.25; border-right: 1px solid var(--line); }
+.pbd-jadual thead .nm { z-index: 3; }
+.pbd-jadual .nm .ax-no { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--muted); margin-right: 4px; }
+.pbd-jadual td button { width: 44px; height: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--muted); font-size: 15px; font-weight: 800; }
+.pbd-jadual td.bab, .pbd-jadual th.bab { border-left: 1px solid var(--line); min-width: 48px; }
+.pbd-jadual td.bab span { display: inline-block; min-width: 34px; padding: 4px 6px; border-radius: 999px; font-weight: 800; font-size: 14px; }

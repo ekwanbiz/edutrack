@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '44';
+  var VERSI = '45';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1866,7 +1866,7 @@
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'assessment', 'PBD', '#/modul/assessment/' + k.id + '/pbd') + '<p class="sub">Memuatkan…</p></div>';
     // Versi 44: eviden & TP hanya pada subtopik. Halaman Bab = senarai subtopik + ringkasan setiap subtopik.
     var qEv = subId ? sb.from('eviden').select('murid_id').eq('kelas_id', k.id).eq('item_id', itemId).eq('sub_id', subId)
-                    : sb.from('pbd_tp_sub').select('sub_id,tp').eq('kelas_id', k.id);
+                    : sb.from('pbd_tp_sub').select('sub_id,murid_id,tp').eq('kelas_id', k.id);
     var res = await Promise.all([
       sb.from('pbd_item').select('id,tajuk,subjek').eq('id', itemId).maybeSingle(),
       subId ? sb.from('pbd_tp_sub').select('murid_id,tp').eq('sub_id', subId).eq('kelas_id', k.id)
@@ -1881,33 +1881,85 @@
     if (subId && !sub) { toast('Subtopik tidak dijumpai.'); return go('#/pbd/' + k.id + '/' + itemId); }
     var rows = {}, ev = {};
     (res[1].data || []).forEach(function (x) { rows[x.murid_id] = x.tp; });
-    var statSub = {};
+    var statSub = {}, sel = {};
     if (subId) (res[3].data || []).forEach(function (x) { ev[x.murid_id] = (ev[x.murid_id] || 0) + 1; });
-    else (res[3].data || []).forEach(function (x) { var st = statSub[x.sub_id] = statSub[x.sub_id] || { n: 0, jum: 0 }; st.n++; st.jum += x.tp; });
+    else (res[3].data || []).forEach(function (x) { (sel[x.sub_id] = sel[x.sub_id] || {})[x.murid_id] = x.tp; });
     var lama = S.pbd && S.pbd.item && S.pbd.item.id === itemId ? S.pbd : null;
-    S.pbd = { kelasId: k.id, item: res[0].data, sub: sub || null, subs: subs, rows: rows, ev: ev, statSub: statSub,
+    S.pbd = { kelasId: k.id, item: res[0].data, sub: sub || null, subs: subs, rows: rows, ev: ev, statSub: statSub, sel: sel,
               pilih: Math.min((S.pbd && S.pbd.pilih) || 3, bilTp(k.id)), mod: lama ? lama.mod : 'tp' };
     lukisPbd();
   }
 
+  // Versi 45 (permintaan cikgu): halaman Bab = SATU JADUAL — murid (baris, kiri melekat) × subtopik (lajur)
+  // + lajur TP Bab (dikira). Pilih TP di atas, tekan petak untuk isi; "Semua kosong → TPx" isi semua petak kosong.
+  function tpBabTempatan(muridId) { // sama dengan pangkalan data: purata dibundar
+    var p = S.pbd, jum = 0, n = 0;
+    p.subs.forEach(function (x) { var t = p.sel[x.id] && p.sel[x.id][muridId]; if (t) { jum += t; n++; } });
+    return n ? Math.round(jum / n) : null;
+  }
   function lukisBab() {
-    var p = S.pbd, k = cariKelas(p.kelasId), murid = muridKelas(k.id);
-    var n = Object.keys(p.rows).length, jum = 0;
-    Object.keys(p.rows).forEach(function (id) { jum += p.rows[id]; });
+    var p = S.pbd, k = cariKelas(p.kelasId), murid = muridKelas(k.id), bil = bilTp(k.id);
+    var kosong = 0, isi = 0, jumBab = 0, nBab = 0;
+    murid.forEach(function (m) {
+      p.subs.forEach(function (x) { if (p.sel[x.id] && p.sel[x.id][m.id]) isi++; else kosong++; });
+      var tb = tpBabTempatan(m.id); if (tb) { jumBab += tb; nBab++; }
+    });
+    var sx = window.scrollX, jadualLama = $app.querySelector('.pbd-jadual'), kiri = jadualLama ? jadualLama.scrollLeft : 0, y = window.scrollY;
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'assessment', 'PBD', '#/modul/assessment/' + k.id + '/pbd') +
       '<div class="card between" style="padding:12px 14px;gap:8px"><div class="grow" style="min-width:0"><b style="display:block;font-size:16px">' + esc(p.item.tajuk) + '</b>' +
-        '<span class="sub">TP Bab: ' + (n ? n + '/' + murid.length + ' murid · purata TP ' + nomb(jum / n) : 'belum ada') + '</span></div>' +
+        '<span class="sub">TP Bab: ' + (nBab ? nBab + '/' + murid.length + ' murid · purata TP ' + nomb(jumBab / nBab) : 'belum ada') + '</span></div>' +
         '<button class="icon-sm" data-act="pbd-ubah" aria-label="Ubah tajuk Bab">' + I.edit + '</button><button class="icon-sm" data-act="pbd-padam" aria-label="Padam Bab" style="color:var(--danger)">' + I.trash + '</button></div>' +
-      '<p class="sub" style="margin:0">TP diberi pada <b>subtopik</b>. TP Bab dikira sendiri: purata TP subtopik, dibundarkan (TP1–' + bilTp(k.id) + ').</p>' +
-      (p.subs.length
-        ? '<div class="card list-card">' + p.subs.map(function (x) {
-            var st = p.statSub[x.id];
-            return '<a class="list-item" href="#/pbd/' + k.id + '/' + p.item.id + '/' + x.id + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(x.tajuk) + '</b><span class="sub">' + (st ? st.n + '/' + murid.length + ' ditanda · purata TP ' + nomb(st.jum / st.n) : 'Belum ditanda') + '</span></span><span class="muted">' + I.chev + '</span></a>';
-          }).join('') + '</div>'
-        : '<div class="card empty"><p class="sub">Belum ada subtopik. Tekan <b>+ Subtopik</b> dan tampal senarai subtopik (satu baris setiap subtopik).</p></div>') +
+      (p.subs.length && murid.length
+        ? '<div class="tp-pilih" role="group" aria-label="Pilih TP" style="--bil:' + bil + '">' + senaraiTp(k.id).map(function (t) {
+            var w = warnaTp(t, k.id);
+            return '<button class="tp-btn" data-act="tp-pilih" data-tp="' + t + '" aria-pressed="' + (p.pilih === t) + '" style="background:' + w[0] + ';color:' + w[1] + '"><b>TP' + t + '</b></button>';
+          }).join('') + '</div>' +
+          (kosong ? '<button class="btn block" data-act="tp-semua-jadual">' + I.check + ' Semua kosong → TP' + p.pilih + ' <span style="opacity:.8;font-weight:600">(' + kosong + ' petak)</span></button>' : '') +
+          '<p class="sub" style="margin:0">Pilih TP di atas, kemudian tekan petak. Tekan lagi dengan TP sama untuk kosongkan. Tekan tajuk <b>1.1, 1.2…</b> untuk eviden. Lajur <b>Bab</b> = purata dibundar.</p>' +
+          '<div class="pbd-jadual"><table><thead><tr><th class="nm">Murid</th>' +
+            p.subs.map(function (x) { return '<th><a href="#/pbd/' + k.id + '/' + p.item.id + '/' + x.id + '" title="' + esc(x.tajuk) + '">' + esc(kodSub(x.tajuk)) + '</a></th>'; }).join('') +
+            '<th class="bab">Bab</th></tr></thead><tbody>' +
+            murid.map(function (m, i) {
+              var tb = tpBabTempatan(m.id), wb = tb ? warnaTp(tb, k.id) : null;
+              return '<tr><th class="nm"><i class="ax-no">' + (m.no || i + 1) + '</i>' + esc(namaGrid(m.nama)) + '</th>' +
+                p.subs.map(function (x) {
+                  var t = p.sel[x.id] && p.sel[x.id][m.id], w = t ? warnaTp(t, k.id) : null;
+                  return '<td><button data-pbd-sel="' + x.id + '|' + m.id + '" aria-label="' + esc(m.nama + ', ' + x.tajuk + (t ? ', TP' + t : ', kosong')) + '"' + (t ? ' style="background:' + w[0] + ';color:' + w[1] + '"' : '') + '>' + (t || '·') + '</button></td>';
+                }).join('') +
+                '<td class="bab">' + (tb ? '<span style="background:' + wb[0] + ';color:' + wb[1] + '">' + tb + '</span>' : '–') + '</td></tr>';
+            }).join('') +
+          '</tbody></table></div>'
+        : '<div class="card empty"><p class="sub">' + (p.subs.length ? 'Belum ada murid dalam kelas ini.' : 'Belum ada subtopik. Tekan <b>+ Subtopik</b> dan tampal senarai subtopik (satu baris setiap subtopik). Jadual TP akan muncul di sini.') + '</p></div>') +
       '<button class="btn secondary block" data-act="pbd-sub-tambah">+ Subtopik</button>' +
     '</div>';
+    var jb = $app.querySelector('.pbd-jadual'); if (jb && kiri) jb.scrollLeft = kiri;
+    if (jadualLama) window.scrollTo(sx, y);
   }
+  // Tajuk lajur pendek: "1.1 Fungsi" → "1.1"; jika tiada nombor, 8 aksara pertama.
+  function kodSub(t) { var m = /^\s*(\d+(?:\.\d+)+)/.exec(t || ''); return m ? m[1] : String(t || '').slice(0, 8); }
+  async function simpanSel(senarai) { // senarai: [[subId, muridId, tp|null], …]
+    var p = S.pbd, lama = JSON.parse(JSON.stringify(p.sel));
+    senarai.forEach(function (x) { var c = p.sel[x[0]] = p.sel[x[0]] || {}; if (x[2]) c[x[1]] = x[2]; else delete c[x[1]]; });
+    lukisBab();
+    var naik = senarai.filter(function (x) { return x[2]; }), buang = senarai.filter(function (x) { return !x[2]; }), e = null;
+    for (var i = 0; i < naik.length && !e; i += 300) {
+      var r = await sb.from('pbd_tp_sub').upsert(naik.slice(i, i + 300).map(function (x) { return { sub_id: x[0], murid_id: x[1], kelas_id: p.kelasId, tp: x[2] }; }), { onConflict: 'sub_id,murid_id' });
+      e = r.error;
+    }
+    for (var j = 0; j < buang.length && !e; j++) {
+      var r2 = await sb.from('pbd_tp_sub').delete().eq('sub_id', buang[j][0]).eq('murid_id', buang[j][1]);
+      e = r2.error;
+    }
+    if (S.pbd !== p) return;
+    if (e) { p.sel = lama; lukisBab(); toast('Tidak disimpan: ' + errMsg(e)); }
+    else tandaDisimpan();
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-pbd-sel]');
+    if (!el || !S.pbd || S.pbd.sub) return;
+    var a = el.dataset.pbdSel.split('|'), kini = S.pbd.sel[a[0]] && S.pbd.sel[a[0]][a[1]];
+    simpanSel([[a[0], a[1], kini === S.pbd.pilih ? null : S.pbd.pilih]]);
+  });
 
   function lukisPbd() {
     if (!S.pbd.sub) return lukisBab();
@@ -3397,6 +3449,11 @@
     'pbd-sub-padam': function () { padamSub(); },
     'ev-nota': function () { var f = document.querySelector('[data-form="ev-nota"]'); f.hidden = !f.hidden; if (!f.hidden) f.teks.focus(); },
     'ev-padam': function (el) { padamEviden(el.dataset.id); },
+    'tp-semua-jadual': function () {
+      var p = S.pbd, list = [];
+      muridKelas(p.kelasId).forEach(function (m) { p.subs.forEach(function (x) { if (!(p.sel[x.id] && p.sel[x.id][m.id])) list.push([x.id, m.id, p.pilih]); }); });
+      if (list.length) simpanSel(list);
+    },
     'tp-semua': function () { var p = S.pbd; simpanTp(muridKelas(p.kelasId).filter(function (m) { return !p.rows[m.id]; }).map(function (m) { return [m.id, p.pilih]; })); },
     'nilai-baru': function (el) { sheetPenilaian(el.dataset.id, el.dataset.jenis); },
     'nilai-ubah': function () { sheetPenilaian(S.nilai.kelasId, null, S.nilai.p); },
