@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '89';
+  var VERSI = '90';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -465,7 +465,7 @@
       if (h[0] === 'kelas' && h[1]) return renderKelas(h[1]);
       if (h[0] === 'notif' && h[1] && h[2]) return renderNotif(h[1], h[2]);
       if (h[0] === 'urus' && h[1] === 'kelas' && h[2]) return renderUrusKelas(h[2], h[3]);
-      if (h[0] === 'urus') return renderUrus();
+      if (h[0] === 'urus') return renderUrus(h[1]);
       if (h[0] === 'modul' && h[1] === 'murid' && h[2]) return renderSenaraiMurid(h[2]);
       if (h[0] === 'modul' && h[1] === 'pengajaran' && h[2]) return renderPengajaran(h[2]);
       if (h[0] === 'modul' && h[1] === 'jadual' && h[2]) return renderJadual(h[2]);
@@ -3303,27 +3303,40 @@
   }
 
   /* ---------- Urus (akaun, kelas, admin) ---------- */
-  async function renderUrus() {
+  // Versi 90 (permintaan cikgu): Akaun saya = senarai tab (Akaun, Kelas, Data saya, Admin); tekan untuk masuk.
+  async function renderUrus(tab) {
     var admin = S.profil.peranan === 'admin';
-    $app.innerHTML = '<div class="page">' +
-      '<div class="row"><a class="icon-btn" href="#/" aria-label="Kembali ke halaman utama">' + I.back + '</a><div class="row" style="gap:10px">' + logo('urus', 40) + '<h2>Akaun saya</h2></div></div>' +
-      '<span class="section-title">Akaun</span>' +
-      '<form class="card stack" style="padding:16px;gap:12px" data-form="akaun" novalidate>' +
+    var judul = { akaun: 'Akaun', kelas: 'Kelas', data: 'Data saya' };
+    if (admin) judul.admin = 'Admin';
+    if (!judul[tab]) tab = '';
+    var kepala = tab
+      ? '<div class="row"><a class="icon-btn" href="#/urus" aria-label="Kembali ke Akaun saya">' + I.back + '</a><div class="row" style="gap:10px">' + logo('urus', 40) + '<h2>' + judul[tab] + '</h2></div></div>'
+      : '<div class="row"><a class="icon-btn" href="#/" aria-label="Kembali ke halaman utama">' + I.back + '</a><div class="row" style="gap:10px">' + logo('urus', 40) + '<h2>Akaun saya</h2></div></div>';
+    var isi = '';
+    if (!tab) {
+      isi = '<div class="card list-card">' + Object.keys(judul).map(function (t) {
+        return '<a class="list-item" href="#/urus/' + t + '"><span class="grow" style="font-weight:600">' + judul[t] + '</span><span class="muted">' + I.chev + '</span></a>';
+      }).join('') + '</div>';
+    } else if (tab === 'akaun') {
+      isi = '<form class="card stack" style="padding:16px;gap:12px" data-form="akaun" novalidate>' +
         '<label class="field"><span>Nama</span><input class="input" name="nama" value="' + esc(S.profil.nama) + '"></label>' +
         '<p class="sub" style="margin:0">' + esc(S.profil.emel || '') + (admin ? ' · <b style="color:var(--acc)">Admin</b>' : '') + '</p>' +
         '<div class="row"><button class="btn" type="submit">Simpan nama</button><button class="btn secondary" type="button" data-act="keluar">Log keluar</button></div>' +
-      '</form>' +
-      '<div class="between"><span class="section-title">Kelas (' + S.kelas.length + ')</span><button class="btn ghost" data-act="tambah-kelas">+ Tambah kelas</button></div>' +
+      '</form>';
+    } else if (tab === 'kelas') {
+      isi = '<div class="between"><span class="sub">' + S.kelas.length + ' kelas</span><button class="btn ghost" data-act="tambah-kelas">+ Tambah kelas</button></div>' +
       (S.kelas.length ? '<div class="card list-card">' + S.kelas.map(function (k) {
         var w = warna(k.warna);
         return '<a class="list-item" href="#/urus/kelas/' + k.id + '"><span class="kelas-av" style="width:40px;height:40px;border-radius:13px;font-size:14px;background:' + w.g + ';--dot:' + w.dot + '"><span>' + esc(kodKelas(k.nama)) + '</span></span><span class="grow"><b style="display:block">' + esc(k.nama) + '</b><span class="sub">' + esc((k.subjek ? k.subjek + ' · ' : '') + bilMurid(k.id) + ' murid') + '</span></span><span class="muted">' + I.chev + '</span></a>';
-      }).join('') + '</div>' : '<p class="sub">Belum ada kelas.</p>') +
-      '<span class="section-title">Data saya</span>' +
-      '<div class="card stack" style="padding:16px;gap:10px"><b>Muat turun semua data</b><span class="sub">Satu fail CSV (boleh dibuka dengan Excel atau Google Sheets) mengandungi semua murid, kehadiran, homework, TP dan markah anda. Simpan sebagai salinan pendua, contohnya sebulan sekali.</span><button class="btn secondary" data-act="eksport-csv">' + I.download + ' Muat turun CSV</button></div>' +
-      (admin ? '<span class="section-title">Admin</span><div class="card stack" style="padding:16px;gap:12px" data-admin-ruang><span class="sub">Memuatkan penggunaan…</span></div><div class="card stack" style="padding:16px;gap:12px" data-admin-kod><span class="sub">Memuatkan kod…</span></div><div class="card list-card" data-admin-guru><div class="list-item sub">Memuatkan senarai guru…</div></div>' : '') +
-    '</div>';
-    $app.querySelector('.page').insertAdjacentHTML('beforeend', '<p class="sub" style="text-align:center;margin:8px 0 0">RP e-Class versi ' + VERSI + '</p>');
-    if (admin) { muatRuang(); muatKod(); muatGuru(); }
+      }).join('') + '</div>' : '<p class="sub">Belum ada kelas.</p>');
+    } else if (tab === 'data') {
+      isi = '<div class="card stack" style="padding:16px;gap:10px"><b>Muat turun semua data</b><span class="sub">Satu fail CSV (boleh dibuka dengan Excel atau Google Sheets) mengandungi semua murid, kehadiran, homework, TP dan markah anda. Simpan sebagai salinan pendua, contohnya sebulan sekali.</span><button class="btn secondary" data-act="eksport-csv">' + I.download + ' Muat turun CSV</button></div>';
+    } else {
+      isi = (admin ? '<div class="card stack" style="padding:16px;gap:12px" data-admin-ruang><span class="sub">Memuatkan penggunaan…</span></div><div class="card stack" style="padding:16px;gap:12px" data-admin-kod><span class="sub">Memuatkan kod…</span></div><div class="card list-card" data-admin-guru><div class="list-item sub">Memuatkan senarai guru…</div></div>' : '');
+    }
+    $app.innerHTML = '<div class="page">' + kepala + isi + '</div>';
+    if (!tab) $app.querySelector('.page').insertAdjacentHTML('beforeend', '<p class="sub" style="text-align:center;margin:8px 0 0">RP e-Class versi ' + VERSI + '</p>');
+    if (tab === 'admin' && admin) { muatRuang(); muatKod(); muatGuru(); }
   }
 
   // Versi 63 (permintaan cikgu): meter penggunaan — admin tahu bila perlu naik taraf pelan Supabase.
@@ -3382,7 +3395,7 @@
   // Versi 88 (permintaan cikgu): Setting kelas = senarai tab; tekan satu tab untuk masuk (tiada borang terbuka serentak).
   function renderUrusKelas(id, tab) {
     var k = cariKelas(id);
-    if (!k) return go('#/urus');
+    if (!k) return go('#/urus/kelas');
     var h = location.hash.replace(/^#\/?/, '').split('/');
     if (!tab && h[0] === 'urus' && h[1] === 'kelas' && h[2] === id) tab = h[3] || '';
     var murid = muridKelas(k.id), asas = '#/urus/kelas/' + k.id;
@@ -3514,7 +3527,7 @@
 
   function renderCetak(kelasId) {
     var k = cariKelas(kelasId);
-    if (!k) return go('#/urus');
+    if (!k) return go('#/urus/kelas');
     var tok = {}; S.murid.forEach(function (m) { tok[m.id] = m.qr_token; });
     var list = muridKelas(k.id).map(function (m) { return { nama: m.nama, qr_token: tok[m.id] }; });
     var muka = Math.max(1, Math.ceil(list.length / 24));
@@ -4202,7 +4215,7 @@
       await buangFailEviden('kelas_id', k.id); // gambar eviden dalam storan (versi 43)
       var r = await sb.from('kelas').delete().eq('id', k.id);
       if (r.error) { toast(errMsg(r.error)); return; }
-      await loadData(true); toast('Kelas dipadam.'); go('#/urus');
+      await loadData(true); toast('Kelas dipadam.'); go('#/urus/kelas');
     },
     'salin-kod': function (el) {
       var kod = el.dataset.kod;
@@ -4342,7 +4355,7 @@
       if (!nama) { toast('Isi nama.'); return; }
       var r = await sb.from('profil').update({ nama: nama }).eq('id', S.profil.id);
       if (r.error) { toast(errMsg(r.error)); return; }
-      S.profil.nama = nama; toast('Nama disimpan.'); renderUrus();
+      S.profil.nama = nama; toast('Nama disimpan.'); renderUrus('akaun');
     }
   };
 
