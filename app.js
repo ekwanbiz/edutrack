@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '69';
+  var VERSI = '70';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -508,7 +508,7 @@
         '</div>' +
         '<form class="stack" style="gap:14px" data-form="' + (daftar ? 'daftar' : 'masuk') + '" novalidate>' +
           (daftar ? '<label class="field"><span>Nama</span><input class="input" name="nama" autocomplete="name" placeholder="Cikgu Aina binti Ali" required></label>' : '') +
-          '<label class="field"><span>Emel</span><input class="input" name="emel" type="email" autocomplete="email" inputmode="email" placeholder="nama@moe-dl.edu.my" required></label>' +
+          '<label class="field"><span>Emel</span><input class="input" name="emel" type="email" autocomplete="email" inputmode="email" placeholder="nama@gmail.com" required></label>' +
           '<label class="field"><span>Kata laluan</span><input class="input" name="laluan" type="password" autocomplete="' + (daftar ? 'new-password' : 'current-password') + '" placeholder="Sekurang-kurangnya 6 aksara" required></label>' +
           (daftar ? '<label class="field"><span>Kod pendaftaran</span><input class="input" name="kod" autocapitalize="characters" placeholder="Kod daripada admin" required></label>' : '') +
           '<p class="error" data-err>' + esc(msg || '') + '</p>' +
