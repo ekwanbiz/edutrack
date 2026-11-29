@@ -638,3 +638,7 @@ button.aj-sub:active { background: var(--soft); }
 .aj-bab .aj-panah { flex-shrink: 0; }
 .aj-bab button.aj-sub:last-child { margin-bottom: 6px; }
 /* Versi 86 (permintaan cikgu): semua subtopik diajar guna ✓ biru navy yang sama — tiada warna kuning/oren untuk 'terakhir'. */
+
+/* Versi 96: tab Tarikh kutipan | Jadual rekod — gaya lembut (kad putih + teks navy) supaya tidak sama dengan butang tindakan navy di atasnya */
+.seg.lembut { margin-top: 4px; }
+.seg.lembut button[aria-pressed="true"] { background: var(--card); color: var(--accent); box-shadow: var(--shadow); font-weight: 800; }

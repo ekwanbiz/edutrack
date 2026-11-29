@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '95';
+  var VERSI = '96';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1830,7 +1830,7 @@
       '<div class="between"><div class="grow" style="min-width:0"><b style="display:block;font-size:17px">' + esc(nama) + '</b><span class="sub">' + kutipan.length + ' kutipan</span></div><button class="icon-sm" data-act="buku-ubah" aria-label="Ubah nama atau padam buku">' + I.edit + '</button></div>' +
     '</div>';
 
-    var seg = '<div class="seg"><button data-act="buku-paparan" data-v="tarikh" aria-pressed="' + (paparan === 'tarikh') + '">Tarikh kutipan</button><button data-act="buku-paparan" data-v="jadual" aria-pressed="' + (paparan === 'jadual') + '">Jadual rekod</button></div>';
+    var seg = '<div class="seg lembut"><button data-act="buku-paparan" data-v="tarikh" aria-pressed="' + (paparan === 'tarikh') + '">Tarikh kutipan</button><button data-act="buku-paparan" data-v="jadual" aria-pressed="' + (paparan === 'jadual') + '">Jadual rekod</button></div>';
     var isi;
     if (paparan === 'tarikh') {
       isi = '<div class="card list-card">' + kutipan.map(function (t) {
