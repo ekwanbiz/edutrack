@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '51';
+  var VERSI = '52';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -2262,13 +2262,15 @@
       baris += '<div class="gred-row"><input class="input" name="g' + i + '" maxlength="4" placeholder="' + (i === 0 ? 'cth. A' : '') + '" value="' + esc(x.g || '') + '" aria-label="Gred ' + (i + 1) + '"><span class="sub">jika ≥</span><input class="input" name="m' + i + '" type="number" inputmode="numeric" min="0" max="100" placeholder="' + (i === 0 ? '80' : '') + '" value="' + (x.min != null ? x.min : '') + '" aria-label="Peratus minimum gred ' + (i + 1) + '"><span class="sub">%</span></div>';
     }
     openSheet('<h2>Gred huruf</h2><p class="sub" style="margin:0">Tetapkan sendiri ikut panduan sekolah anda. Gred terendah mesti bermula dari 0%. Terpakai untuk semua kuiz dan peperiksaan anda.</p>' +
-      '<form class="stack" style="gap:8px" data-form="gred" novalidate>' + baris +
-        '<p class="error" data-err></p><button class="btn block" type="submit">Simpan</button><button class="btn ghost block" type="button" data-act="gred-kosong">Tidak guna gred</button></form>',
+      // Versi 52: baris gred dalam kotak yang boleh diskrol; butang Simpan sentiasa kelihatan di bawah (dahulu terkeluar skrin laptop).
+      '<form data-form="gred" novalidate style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0">' +
+        '<div class="sheet-scroll" style="gap:8px;padding:2px">' + baris + '</div>' +
+        '<p class="error" data-err style="margin:0"></p><button class="btn block" type="submit">Simpan</button><button class="btn ghost block" type="button" data-act="gred-kosong">Tidak guna gred</button></form>',
       { label: 'Gred huruf', tall: true });
   }
   async function simpanGred(form, kosong) {
     // Versi 51: ralat juga dipapar sebagai toast — dahulu hanya teks merah di bawah 8 baris, mudah terlepas pandang.
-    var errEl = form.querySelector('[data-err]'), err = { set textContent(t) { errEl.textContent = t; toast(t); errEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, g = [];
+    var errEl = form.querySelector('[data-err]'), err = { set textContent(t) { errEl.textContent = t; toast(t); } }, g = [];
     errEl.textContent = '';
     if (!kosong) {
       for (var i = 0; i < 12; i++) {
