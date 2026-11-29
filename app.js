@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '46';
+  var VERSI = '47';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1916,10 +1916,10 @@
             return '<button class="tp-btn" data-act="tp-pilih" data-tp="' + t + '" aria-pressed="' + (p.pilih === t) + '" style="background:' + w[0] + ';color:' + w[1] + '"><b>TP' + t + '</b></button>';
           }).join('') + '</div>' +
           (kosong ? '<button class="btn block" data-act="tp-semua-jadual">' + I.check + ' Semua kosong → TP' + p.pilih + ' <span style="opacity:.8;font-weight:600">(' + kosong + ' petak)</span></button>' : '') +
-          '<p class="sub" style="margin:0">Pilih TP di atas, kemudian tekan petak. Tekan lagi dengan TP sama untuk kosongkan. Tekan tajuk <b>1.1, 1.2…</b> untuk eviden. Lajur <b>Bab</b> = purata dibundar.</p>' +
+          '<p class="sub" style="margin:0">Pilih TP di atas, kemudian tekan petak. Tekan lagi dengan TP sama untuk kosongkan. Lajur <b>Purata TP</b> = purata dibundar.</p>' +
           '<div class="pbd-jadual"><table><thead><tr><th class="nm">Murid</th>' +
-            p.subs.map(function (x) { return '<th><a href="#/pbd/' + k.id + '/' + p.item.id + '/' + x.id + '" title="' + esc(x.tajuk) + '">' + esc(kodSub(x.tajuk)) + '</a></th>'; }).join('') +
-            '<th class="bab">Bab</th></tr></thead><tbody>' +
+            p.subs.map(function (x) { return '<th title="' + esc(x.tajuk) + '">' + esc(kodSub(x.tajuk)) + '</th>'; }).join('') +
+            '<th class="bab">Purata TP</th></tr></thead><tbody>' +
             murid.map(function (m, i) {
               var tb = tpBabTempatan(m.id), wb = tb ? warnaTp(tb, k.id) : null;
               return '<tr><th class="nm"><i class="ax-no">' + (m.no || i + 1) + '</i>' + esc(namaGrid(m.nama)) + '</th>' +
