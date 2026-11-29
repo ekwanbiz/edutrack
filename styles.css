@@ -525,3 +525,4 @@ input[type="date"].input { min-height: 48px; }
 .nf-nama { display: flex; align-items: center; gap: 10px; border: none; background: none; padding: 0; text-align: left; min-width: 0; font-size: 15px; }
 .nf-butir { border-top: 1px solid var(--line); padding-top: 4px; }
 .nf-tarikh { font-size: 14px; font-weight: 600; min-width: 0; }
+.card > .notif-row:last-child, .card > .list-row:last-child { border-bottom: none; }
