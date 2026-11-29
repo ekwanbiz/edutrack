@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '80';
+  var VERSI = '81';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3635,11 +3635,15 @@
       if (!list.length) return '';
       return '<span class="section-title">' + tajuk + ' (' + list.length + ')</span><div class="card" style="padding:4px 16px">' + list.map(function (t) {
         var k = cariKelas(t.kelas_id);
-        return '<div class="bm-baris"><span class="grow" style="min-width:0"><b>' + esc(t.tajuk) + '</b><span class="sub">' + esc(t.tarikh_hantar ? labelBeriHantar(t) : labelTarikh(t.tarikh, true)) + (multi && k ? ' · ' + esc(k.nama + (k.subjek ? ' ' + k.subjek : '')) : '') + '</span></span>' +
-          '<button class="btn bm-btn" data-act="bm-siap" data-id="' + t.id + '">' + I.check + ' ' + butang + '</button></div>';
+        // Versi 81 (cikgu keliru): butang navy "✓ Siap" nampak seperti status sudah siap. Kini status sebenar ditunjuk
+        // dengan cip oren "✗ Belum siap / ✗ Tidak hantar", dan butang ialah tindakan bergaris "Tanda siap / Tanda hantar".
+        return '<div class="bm-baris"><span class="grow" style="min-width:0"><b>' + esc(t.tajuk) + '</b><span class="sub">' + esc(t.tarikh_hantar ? labelBeriHantar(t) : labelTarikh(t.tarikh, true)) + (multi && k ? ' · ' + esc(k.nama + (k.subjek ? ' ' + k.subjek : '')) : '') + '</span>' +
+          '<span class="bm-status">✗ ' + (jenis === 'buku' ? 'Tidak hantar' : 'Belum siap') + '</span></span>' +
+          '<button class="btn bm-btn" data-act="bm-siap" data-id="' + t.id + '" aria-label="Tanda ' + esc(t.tajuk) + ' sebagai ' + butang.toLowerCase() + '">Tanda ' + butang.toLowerCase() + '</button></div>';
       }).join('') + '</div>';
     }
     $app.innerHTML = '<div class="page">' + b.kepala +
+      (b.item.length ? '<p class="sub" style="margin:0">Bila murid sudah siap / hantar, tekan <b>Tanda siap</b> atau <b>Tanda hantar</b>. Item itu akan hilang dari senarai (boleh Undo).</p>' : '') +
       (b.item.length
         ? senarai('kr', 'Homework belum siap', 'Siap') + senarai('buku', 'Buku tidak hantar', 'Hantar')
         : '<div class="card empty"><p class="sub" style="font-size:15px">✓ Tiada homework atau buku tertunggak.</p></div>') +
