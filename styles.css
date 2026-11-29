@@ -506,3 +506,17 @@ input[type="date"].input { min-height: 48px; }
 .meter { height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .meter span { display: block; height: 100%; border-radius: 999px; }
 .meter-tahap { font-size: 12.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+/* Versi 67: bar kepala halaman utama — navy sekolah, garis kuning, penuh lebar */
+.app-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: calc(-16px - env(safe-area-inset-top)) -20px 4px; padding: calc(14px + env(safe-area-inset-top)) 20px 14px;
+  background: linear-gradient(135deg, #1E3A70, #13294F); color: #fff; border-bottom: 3px solid #F2C200; }
+.app-bar .brand { gap: 12px; min-width: 0; }
+.app-bar .brand-mark { width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.25); }
+.app-bar .brand-mark svg { width: 40px; height: 40px; }
+.app-bar .brand-teks { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.app-bar .brand-name { font-size: 18px; color: #fff; }
+.app-bar .brand-name b { color: #FCD34D; }
+.app-bar .brand-sek { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.72); letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-bar .icon-btn { width: 40px; height: 40px; background: rgba(255,255,255,.12); box-shadow: none; color: #fff; }
+.app-bar .avatar-btn { width: 40px; height: 40px; background: #FCD34D; color: #13294F; }
+[data-mode="dark"] .app-bar { background: #0F1C36; }

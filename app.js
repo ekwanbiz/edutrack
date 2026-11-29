@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '66';
+  var VERSI = '67';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -635,12 +635,14 @@
   ];
 
   function headerUtama() {
-    return '<div class="between">' +
-      '<div class="brand"><span class="brand-mark">' + I.mark + '</span><span class="brand-name">RP <b>e-Class</b></span></div>' +
+    // Versi 67 (permintaan cikgu: header lebih profesional): bar navy penuh lebar, garis kuning sekolah di bawah,
+    // logo + nama app + nama sekolah; butang mod & inisial dalam gaya bar.
+    return '<header class="app-bar">' +
+      '<div class="brand"><span class="brand-mark">' + I.mark + '</span><span class="brand-teks"><span class="brand-name">RP <b>e-Class</b></span><span class="brand-sek">SMK Rantau Panjang, Klang</span></span></div>' +
       '<div class="row" style="gap:8px">' +
         '<button class="icon-btn" data-act="mod" title="Mod cerah / gelap" aria-label="' + (isMod('dark') ? 'Tukar ke mod cerah' : 'Tukar ke mod gelap') + '">' + (isMod('dark') ? I.sun : I.moon) + '</button>' +
         '<a class="avatar-btn" href="#/urus" aria-label="Akaun saya" title="Akaun saya">' + esc(inisial(S.profil.nama)) + '</a>' +
-      '</div></div>';
+      '</div></header>';
   }
 
   function renderHome() {
@@ -651,7 +653,7 @@
     var nama = (S.profil.nama || '').replace(/^\s*(cikgu|cg\.?|teacher)\s+/i, '').split(/\s+/)[0] || '';
     $app.innerHTML = '<div class="page">' +
       headerUtama() +
-      '<div><p class="sub" style="margin:0">' + hari + ', ' + now.getDate() + ' ' + bulan + '</p><h1>' + ucapan + (nama ? ', Cikgu ' + esc(nama) : '') + '</h1></div>' +
+      '<div><p class="sub" style="margin:0">' + hari + ', ' + now.getDate() + ' ' + bulan + '</p><h1 style="font-size:22px">' + ucapan + (nama ? ', Cikgu ' + esc(nama) : '') + '</h1></div>' +
       // Versi 66 (permintaan cikgu): kata-kata hikmah di halaman utama dibuang.
       '<label class="search">' + I.search + '<span class="sr">Cari murid atau kelas</span><input type="search" data-input="cari" placeholder="Cari murid atau kelas" value="' + esc(S.q) + '" autocomplete="off"></label>' +
       '<div class="between"><span class="sub">' + S.kelas.length + ' kelas · ' + muridAktif().length + ' murid</span>' + savedChip() + '</div>' +
