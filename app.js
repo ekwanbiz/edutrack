@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '42';
+  var VERSI = '43';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -465,7 +465,7 @@
       if (h[0] === 'kutip' && h[1] && h[2]) return renderKutip(h[1], h[2]);
       if (h[0] === 'buku' && h[1] && h[2]) return renderBuku(h[1], h[2], h[3]);
       if (h[0] === 'modul' && h[1] === 'assessment' && h[2]) return renderAssessment(h[2], h[3]);
-      if (h[0] === 'pbd' && h[1] && h[2]) return renderPbdItem(h[1], h[2]);
+      if (h[0] === 'pbd' && h[1] && h[2]) return renderPbdItem(h[1], h[2], h[3]);
       if (h[0] === 'nilai' && h[1] && h[2]) return renderPenilaian(h[1], h[2]);
       if (h[0] === 'modul' && h[1] === 'analisis' && h[2]) return renderAnalisis(h[2], h[3]);
       if (h[0] === 'laporan' && h[1] && h[2]) return renderLaporan(h[1], h[2], h[3], h[4]);
@@ -1848,45 +1848,66 @@
   }
 
   /* PBD: satu Bab */
-  async function renderPbdItem(kelasId, itemId) {
+  // Versi 43: halaman Bab (TP Bab, diberi guru) atau subtopik (subId; TP panduan) + mod Eviden.
+  async function renderPbdItem(kelasId, itemId, subId) {
     var k = cariKelas(kelasId);
     if (!k) return go('#/');
     var hash = location.hash;
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'assessment', 'PBD', '#/modul/assessment/' + k.id + '/pbd') + '<p class="sub">Memuatkan…</p></div>';
+    var qEv = sb.from('eviden').select('murid_id').eq('kelas_id', k.id).eq('item_id', itemId);
+    qEv = subId ? qEv.eq('sub_id', subId) : qEv.is('sub_id', null);
     var res = await Promise.all([
       sb.from('pbd_item').select('id,tajuk,subjek').eq('id', itemId).maybeSingle(),
-      sb.from('pbd_tp').select('murid_id,tp').eq('item_id', itemId).eq('kelas_id', k.id)
+      subId ? sb.from('pbd_tp_sub').select('murid_id,tp').eq('sub_id', subId).eq('kelas_id', k.id)
+            : sb.from('pbd_tp').select('murid_id,tp').eq('item_id', itemId).eq('kelas_id', k.id),
+      sb.from('pbd_sub').select('id,tajuk,urutan').eq('item_id', itemId).order('urutan'),
+      qEv
     ]);
-    if (res[0].error) throw res[0].error;
-    if (res[1].error) throw res[1].error;
+    res.forEach(function (x) { if (x.error) throw x.error; });
     if (location.hash !== hash) return;
     if (!res[0].data || res[0].data.subjek !== subjekKunci(k)) { toast('Bab tidak dijumpai.'); return go('#/modul/assessment/' + k.id + '/pbd'); }
-    var rows = {};
+    var subs = res[2].data || [], sub = subId ? subs.filter(function (x) { return x.id === subId; })[0] : null;
+    if (subId && !sub) { toast('Subtopik tidak dijumpai.'); return go('#/pbd/' + k.id + '/' + itemId); }
+    var rows = {}, ev = {};
     (res[1].data || []).forEach(function (x) { rows[x.murid_id] = x.tp; });
-    S.pbd = { kelasId: k.id, item: res[0].data, rows: rows, pilih: (S.pbd && S.pbd.pilih) || 3 };
+    (res[3].data || []).forEach(function (x) { ev[x.murid_id] = (ev[x.murid_id] || 0) + 1; });
+    var lama = S.pbd && S.pbd.item && S.pbd.item.id === itemId ? S.pbd : null;
+    S.pbd = { kelasId: k.id, item: res[0].data, sub: sub || null, subs: subs, rows: rows, ev: ev,
+              pilih: (S.pbd && S.pbd.pilih) || 3, mod: lama ? lama.mod : 'tp' };
     lukisPbd();
   }
 
   function lukisPbd() {
-    var p = S.pbd, k = cariKelas(p.kelasId), murid = muridKelas(k.id);
+    var p = S.pbd, k = cariKelas(p.kelasId), murid = muridKelas(k.id), ev = p.ev || {};
     var kira = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }, kosong = 0, jum = 0, n = 0;
     murid.forEach(function (m) { var t = p.rows[m.id]; if (t) { kira[t]++; jum += t; n++; } else kosong++; });
-    $app.innerHTML = '<div class="page">' + kepalaModul(k, 'assessment', 'PBD', '#/modul/assessment/' + k.id + '/pbd') +
-      '<div class="card between" style="padding:12px 14px;gap:8px"><div class="grow" style="min-width:0"><b style="display:block;font-size:16px">' + esc(p.item.tajuk) + '</b><span class="sub">' + (n ? n + '/' + murid.length + ' ditanda · purata TP ' + nomb(jum / n) : 'Belum ditanda') + '</span></div>' +
-        '<button class="icon-sm" data-act="pbd-ubah" aria-label="Ubah tajuk Bab">' + I.edit + '</button><button class="icon-sm" data-act="pbd-padam" aria-label="Padam Bab" style="color:var(--danger)">' + I.trash + '</button></div>' +
-      '<div class="tp-pilih" role="group" aria-label="Pilih TP">' + [1, 2, 3, 4, 5, 6].map(function (t) {
+    var mEv = p.mod === 'eviden', jumEv = Object.keys(ev).length;
+    var balik = p.sub ? '#/pbd/' + k.id + '/' + p.item.id : '#/modul/assessment/' + k.id + '/pbd';
+    $app.innerHTML = '<div class="page">' + kepalaModul(k, 'assessment', 'PBD', balik) +
+      (p.sub
+        ? '<div class="card between" style="padding:12px 14px;gap:8px"><div class="grow" style="min-width:0"><span class="sub" style="display:block">' + esc(p.item.tajuk) + '&nbsp;›</span><b style="display:block;font-size:16px">' + esc(p.sub.tajuk) + '</b><span class="sub">TP subtopik (panduan) · ' + (n ? n + '/' + murid.length + ' ditanda · purata TP ' + nomb(jum / n) : 'belum ditanda') + '</span></div>' +
+            '<button class="icon-sm" data-act="pbd-sub-ubah" aria-label="Ubah atau padam subtopik">' + I.edit + '</button></div>'
+        : '<div class="card between" style="padding:12px 14px;gap:8px"><div class="grow" style="min-width:0"><b style="display:block;font-size:16px">' + esc(p.item.tajuk) + '</b><span class="sub">' + (n ? n + '/' + murid.length + ' ditanda · purata TP ' + nomb(jum / n) : 'Belum ditanda') + '</span></div>' +
+            '<button class="icon-sm" data-act="pbd-ubah" aria-label="Ubah tajuk Bab">' + I.edit + '</button><button class="icon-sm" data-act="pbd-padam" aria-label="Padam Bab" style="color:var(--danger)">' + I.trash + '</button></div>' +
+          // Subtopik: cip yang boleh ditekan untuk "zoom" + tambah subtopik
+          '<div class="stack" style="gap:8px"><span class="section-title" style="margin:0">Subtopik' + (p.subs.length ? ' (' + p.subs.length + ')' : '') + '</span>' +
+            '<div class="sub-cip">' + p.subs.map(function (x) { return '<a class="chip sub-cip-item" href="#/pbd/' + k.id + '/' + p.item.id + '/' + x.id + '">' + esc(x.tajuk) + ' ›</a>'; }).join('') +
+            '<button class="chip sub-cip-tambah" data-act="pbd-sub-tambah">+ Subtopik</button></div></div>') +
+      '<div class="seg" role="group" aria-label="Mod"><button data-act="pbd-mod" data-v="tp" aria-pressed="' + !mEv + '">Beri TP</button><button data-act="pbd-mod" data-v="eviden" aria-pressed="' + mEv + '">Eviden' + (jumEv ? ' (' + jumEv + ')' : '') + '</button></div>' +
+      (mEv ? '' : '<div class="tp-pilih" role="group" aria-label="Pilih TP">' + [1, 2, 3, 4, 5, 6].map(function (t) {
         var w = TP_WARNA[t], on = p.pilih === t;
         return '<button class="tp-btn" data-act="tp-pilih" data-tp="' + t + '" aria-pressed="' + on + '" style="background:' + w[0] + ';color:' + w[1] + '"><b>TP' + t + '</b><span>' + kira[t] + '</span></button>';
       }).join('') + '</div>' +
-      (kosong && murid.length ? '<button class="btn block" data-act="tp-semua">' + I.check + ' Semua ' + (n ? 'baki ' : '') + '→ TP' + p.pilih + ' <span style="opacity:.8;font-weight:600">(' + kosong + ' murid)</span></button>' : '') +
+      (kosong && murid.length ? '<button class="btn block" data-act="tp-semua">' + I.check + ' Semua ' + (n ? 'baki ' : '') + '→ TP' + p.pilih + ' <span style="opacity:.8;font-weight:600">(' + kosong + ' murid)</span></button>' : '')) +
       (murid.length
-        ? '<p class="sub" style="margin:0">Pilih TP di atas, kemudian tekan nama murid. Tekan sekali lagi dengan TP yang sama untuk padam.</p>' +
+        ? '<p class="sub" style="margin:0">' + (mEv ? 'Tekan nama murid untuk tambah atau lihat eviden (gambar / nota) bagi ' + (p.sub ? 'subtopik' : 'Bab') + ' ini.' : 'Pilih TP di atas, kemudian tekan nama murid. Tekan sekali lagi dengan TP yang sama untuk padam.') + '</p>' +
           '<div class="ax-grid">' + murid.map(function (m, i) {
             // Versi 31: kotak kekal putih; hanya label TP berwarna (mudah nampak siapa TP rendah).
             var t = p.rows[m.id], w = t ? TP_WARNA[t] : null;
             return '<button class="ax-kad' + (t ? ' ada-tp' : '') + '" data-pbd-murid="' + m.id + '" aria-label="' + esc(m.nama) + (t ? ', TP' + t : ', belum ditanda') + '">' +
               '<span class="ax-nama"><i class="ax-no">' + (m.no || i + 1) + '</i><wbr>' + esc(namaGrid(m.nama)) + '</span>' +
-              (t ? '<span class="tp-cip" style="background:' + w[0] + ';color:' + w[1] + '">TP' + t + '</span>' : '<span class="ax-st"></span>') + '</button>';
+              (t ? '<span class="tp-cip" style="background:' + w[0] + ';color:' + w[1] + '">TP' + t + '</span>' : '<span class="ax-st"></span>') +
+              (ev[m.id] ? '<span class="ev-cip" aria-label="' + ev[m.id] + ' eviden">📎 ' + ev[m.id] + '</span>' : '') + '</button>';
           }).join('') + '</div>'
         : '<div class="card empty"><p class="sub">Belum ada murid dalam kelas ini.</p></div>') +
     '</div>';
@@ -1898,8 +1919,9 @@
     var simpan = pasangan.filter(function (x) { return x[1]; });
     pasangan.forEach(function (x) { if (x[1]) p.rows[x[0]] = x[1]; else delete p.rows[x[0]]; });
     lukisPbd();
-    var r1 = simpan.length ? await sb.from('pbd_tp').upsert(simpan.map(function (x) { return { item_id: p.item.id, murid_id: x[0], kelas_id: p.kelasId, tp: x[1] }; }), { onConflict: 'item_id,murid_id' }) : { error: null };
-    var r2 = buang.length ? await sb.from('pbd_tp').delete().eq('item_id', p.item.id).in('murid_id', buang) : { error: null };
+    var jd = p.sub ? 'pbd_tp_sub' : 'pbd_tp', kunci = p.sub ? 'sub_id' : 'item_id', idInduk = p.sub ? p.sub.id : p.item.id;
+    var r1 = simpan.length ? await sb.from(jd).upsert(simpan.map(function (x) { var o = { murid_id: x[0], kelas_id: p.kelasId, tp: x[1] }; o[kunci] = idInduk; return o; }), { onConflict: kunci + ',murid_id' }) : { error: null };
+    var r2 = buang.length ? await sb.from(jd).delete().eq(kunci, idInduk).in('murid_id', buang) : { error: null };
     var e = r1.error || r2.error;
     if (e) { p.rows = sebelum; lukisPbd(); toast('Tidak disimpan: ' + errMsg(e)); }
     else tandaDisimpan();
@@ -1909,6 +1931,7 @@
     var el = e.target.closest('[data-pbd-murid]');
     if (!el || !S.pbd) return;
     var id = el.dataset.pbdMurid, kini = S.pbd.rows[id];
+    if (S.pbd.mod === 'eviden') return sheetEviden(id);
     simpanTp([[id, kini === S.pbd.pilih ? null : S.pbd.pilih]]);
   });
 
@@ -1919,10 +1942,164 @@
   async function padamBab() {
     var p = S.pbd, k = cariKelas(p.kelasId);
     if (!confirm('Padam Bab "' + p.item.tajuk + '"?\nBab ini akan hilang daripada SEMUA kelas ' + (k.subjek || '') + ' anda, bersama semua TP murid untuk Bab ini. Tidak boleh dikembalikan.')) return;
+    await buangFailEviden('item_id', p.item.id);
     var r = await sb.from('pbd_item').delete().eq('id', p.item.id);
     if (r.error) { toast(errMsg(r.error)); return; }
     toast('Bab dipadam.'); go('#/modul/assessment/' + k.id + '/pbd');
   }
+
+  /* ---------- Subtopik (versi 43) ---------- */
+  function sheetTulisSub() {
+    var p = S.pbd;
+    openSheet('<h2>Subtopik · ' + esc(p.item.tajuk) + '</h2>' +
+      '<form class="stack" style="gap:14px" data-form="pbd-sub-tulis" novalidate>' +
+        '<label class="field"><span>Satu subtopik setiap baris (boleh tampal dari DSKP)</span><textarea class="input" name="senarai" placeholder="1.1 Fungsi&#10;1.2 Persamaan Kuadratik&#10;1.3 Graf"></textarea></label>' +
+        '<p class="sub" style="margin:0">Subtopik dikongsi semua kelas ' + esc(cariKelas(p.kelasId).subjek || '') + ' anda, sama seperti Bab.</p>' +
+        '<p class="error" data-err></p><button class="btn block" type="submit">Simpan</button></form>', { label: 'Tambah subtopik', focus: 'textarea' });
+  }
+  async function simpanSub(form) {
+    var p = S.pbd, err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
+    var baris = form.senarai.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!baris.length) { err.textContent = 'Tulis sekurang-kurangnya satu subtopik.'; return; }
+    if (baris.some(function (x) { return x.length > 150; })) { err.textContent = 'Setiap subtopik maksimum 150 aksara.'; return; }
+    var mula = p.subs.reduce(function (m, x) { return Math.max(m, x.urutan || 0); }, 0) + 1;
+    btn.disabled = true;
+    var r = await sb.from('pbd_sub').insert(baris.map(function (t, i) { return { item_id: p.item.id, tajuk: t, urutan: mula + i }; }));
+    btn.disabled = false;
+    if (r.error) { err.textContent = errMsg(r.error); return; }
+    closeSheet(); toast(baris.length + ' subtopik disimpan.'); route();
+  }
+  function sheetUbahSub() {
+    var x = S.pbd.sub;
+    openSheet('<h2>Ubah subtopik</h2><form class="stack" style="gap:14px" data-form="pbd-sub-ubah" novalidate>' +
+      '<label class="field"><span>Tajuk</span><input class="input" name="tajuk" maxlength="150" value="' + esc(x.tajuk) + '" required></label>' +
+      '<p class="error" data-err></p><button class="btn block" type="submit">Simpan tajuk</button></form>' +
+      '<div class="stack" style="gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">' +
+        '<button class="btn danger block" data-act="pbd-sub-padam">' + I.trash + ' Padam subtopik ini</button>' +
+        '<p class="sub" style="margin:0;text-align:center">TP subtopik dan eviden subtopik ini (semua kelas) akan dipadam. TP Bab tidak terjejas.</p></div>', { label: 'Ubah subtopik' });
+  }
+  async function simpanUbahSub(form) {
+    var err = form.querySelector('[data-err]'), t = form.tajuk.value.trim();
+    if (!t) { err.textContent = 'Tajuk tidak boleh kosong.'; return; }
+    var r = await sb.from('pbd_sub').update({ tajuk: t }).eq('id', S.pbd.sub.id);
+    if (r.error) { err.textContent = errMsg(r.error); return; }
+    S.pbd.sub.tajuk = t; closeSheet(); lukisPbd(); tandaDisimpan();
+  }
+  async function padamSub() {
+    var p = S.pbd;
+    if (!confirm('Padam subtopik "' + p.sub.tajuk + '"?\nTP subtopik dan semua eviden (gambar & nota) subtopik ini akan hilang dan tidak boleh dikembalikan. TP Bab tidak terjejas.')) return;
+    await buangFailEviden('sub_id', p.sub.id);
+    var r = await sb.from('pbd_sub').delete().eq('id', p.sub.id);
+    if (r.error) { toast(errMsg(r.error)); return; }
+    closeSheet(); toast('Subtopik dipadam.'); go('#/pbd/' + p.kelasId + '/' + p.item.id);
+  }
+
+  /* ---------- Eviden murid (versi 43): gambar (storan peribadi) & nota ---------- */
+  // Padam fail gambar dalam storan sebelum rekod dipadam (pangkalan data tidak boleh padam fail storan).
+  async function buangFailEviden(medan, nilai) {
+    var r = await sb.from('eviden').select('laluan').eq(medan, nilai).eq('jenis', 'gambar').limit(1000);
+    var f = (r.data || []).map(function (x) { return x.laluan; }).filter(Boolean);
+    for (var i = 0; i < f.length; i += 100) await sb.storage.from('eviden').remove(f.slice(i, i + 100));
+  }
+  function sheetEviden(muridId) {
+    var p = S.pbd, m = muridKelas(p.kelasId).filter(function (x) { return x.id === muridId; })[0];
+    if (!m) return;
+    S.evMurid = muridId;
+    openSheet('<div class="between"><h2 style="min-width:0">' + esc(m.nama) + '</h2><button class="icon-sm" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
+      '<p class="sub" style="margin:0">Eviden · ' + esc(p.sub ? p.sub.tajuk : p.item.tajuk) + '</p>' +
+      '<div class="row" style="gap:10px">' +
+        '<label class="btn grow ev-gambar-btn">📷 Ambil gambar<input type="file" accept="image/*" capture="environment" data-ev-fail hidden></label>' +
+        '<button class="btn secondary grow" data-act="ev-nota">📝 Nota</button></div>' +
+      '<form class="stack" style="gap:10px" data-form="ev-nota" hidden novalidate><textarea class="input" name="teks" maxlength="500" placeholder="cth. Boleh terangkan langkah penyelesaian dengan betul"></textarea>' +
+        '<p class="error" data-err></p><button class="btn block" type="submit">Simpan nota</button></form>' +
+      '<p class="sub" data-ev-status style="margin:0"></p>' +
+      '<div class="stack" data-ev-senarai style="gap:10px"><p class="sub" style="margin:0">Memuatkan…</p></div>', { label: 'Eviden ' + m.nama });
+    muatEviden();
+  }
+  async function muatEviden() {
+    var p = S.pbd, muridId = S.evMurid;
+    var q = sb.from('eviden').select('id,jenis,teks,laluan,dicipta').eq('murid_id', muridId).eq('kelas_id', p.kelasId).eq('item_id', p.item.id);
+    q = p.sub ? q.eq('sub_id', p.sub.id) : q.is('sub_id', null);
+    var r = await q.order('dicipta', { ascending: false });
+    var box = document.querySelector('[data-ev-senarai]');
+    if (!box || S.evMurid !== muridId) return;
+    if (r.error) { box.innerHTML = '<p class="error">' + esc(errMsg(r.error)) + '</p>'; return; }
+    var list = r.data || [], url = {};
+    var laluan = list.filter(function (x) { return x.jenis === 'gambar'; }).map(function (x) { return x.laluan; });
+    if (laluan.length) {
+      var su = await sb.storage.from('eviden').createSignedUrls(laluan, 3600); // pautan sementara 1 jam
+      (su.data || []).forEach(function (x) { if (x.signedUrl) url[x.path] = x.signedUrl; });
+    }
+    p.ev[muridId] = list.length; if (!list.length) delete p.ev[muridId];
+    box.innerHTML = list.length ? list.map(function (x) {
+      var tarikh = esc(labelTarikh(String(x.dicipta).slice(0, 10), true));
+      return '<div class="ev-item">' +
+        (x.jenis === 'gambar'
+          ? (url[x.laluan] ? '<a href="' + esc(url[x.laluan]) + '" target="_blank" rel="noopener" class="ev-gambar"><img src="' + esc(url[x.laluan]) + '" alt="Gambar eviden ' + tarikh + '" loading="lazy"></a>' : '<span class="sub">Gambar tidak dapat dibuka.</span>')
+          : '<p class="ev-nota">' + esc(x.teks) + '</p>') +
+        '<div class="between"><span class="sub">' + tarikh + '</span><button class="icon-sm" data-act="ev-padam" data-id="' + x.id + '" aria-label="Padam eviden" style="color:var(--danger)">' + I.trash + '</button></div></div>';
+    }).join('') : '<p class="sub" style="margin:0">Belum ada eviden.</p>';
+  }
+  // Kecilkan gambar (sisi terpanjang 1280 px, JPEG) supaya storan percuma tahan lama.
+  function kecilkanGambar(fail) {
+    return new Promise(function (ok, gagal) {
+      var img = new Image(), u = URL.createObjectURL(fail);
+      img.onload = function () {
+        var skala = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * skala); c.height = Math.round(img.naturalHeight * skala);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u);
+        c.toBlob(function (b) {
+          if (b && b.size > 950000) c.toBlob(function (b2) { b2 ? ok(b2) : gagal(new Error('Gambar tidak dapat diproses.')); }, 'image/jpeg', 0.55);
+          else b ? ok(b) : gagal(new Error('Gambar tidak dapat diproses.'));
+        }, 'image/jpeg', 0.75);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); gagal(new Error('Fail ini bukan gambar.')); };
+      img.src = u;
+    });
+  }
+  function idRawak() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
+  async function muatNaikEviden(fail) {
+    var p = S.pbd, muridId = S.evMurid, st = document.querySelector('[data-ev-status]');
+    if (st) { st.className = 'sub'; st.textContent = 'Memuat naik gambar…'; }
+    try {
+      var blob = await kecilkanGambar(fail);
+      var laluan = uid() + '/' + muridId + '/' + idRawak() + '.jpg';
+      var up = await sb.storage.from('eviden').upload(laluan, blob, { contentType: 'image/jpeg', upsert: false });
+      if (up.error) throw up.error;
+      var r = await sb.from('eviden').insert({ murid_id: muridId, kelas_id: p.kelasId, item_id: p.item.id, sub_id: p.sub ? p.sub.id : null, jenis: 'gambar', laluan: laluan });
+      if (r.error) { await sb.storage.from('eviden').remove([laluan]); throw r.error; }
+      if (st) st.textContent = '';
+      tandaDisimpan(); await muatEviden(); lukisPbdKekal();
+    } catch (e) {
+      if (st) { st.className = 'error'; st.textContent = 'Gambar tidak disimpan: ' + errMsg(e); }
+    }
+  }
+  async function simpanNotaEviden(form) {
+    var p = S.pbd, err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]'), t = form.teks.value.trim();
+    if (!t) { err.textContent = 'Tulis nota dahulu.'; return; }
+    btn.disabled = true;
+    var r = await sb.from('eviden').insert({ murid_id: S.evMurid, kelas_id: p.kelasId, item_id: p.item.id, sub_id: p.sub ? p.sub.id : null, jenis: 'nota', teks: t });
+    btn.disabled = false;
+    if (r.error) { err.textContent = errMsg(r.error); return; }
+    form.teks.value = ''; form.hidden = true; tandaDisimpan(); await muatEviden(); lukisPbdKekal();
+  }
+  async function padamEviden(id) {
+    if (!confirm('Padam eviden ini? Tidak boleh dikembalikan.')) return;
+    var r0 = await sb.from('eviden').select('jenis,laluan').eq('id', id).maybeSingle();
+    if (r0.data && r0.data.laluan) await sb.storage.from('eviden').remove([r0.data.laluan]);
+    var r = await sb.from('eviden').delete().eq('id', id);
+    if (r.error) { toast(errMsg(r.error)); return; }
+    await muatEviden(); lukisPbdKekal();
+  }
+  // Lukis semula grid di belakang sheet tanpa menutup sheet (kemas kiraan 📎).
+  function lukisPbdKekal() { var y = window.scrollY; var sheet = document.getElementById('sheet-root'); if (!sheet) return; lukisPbd(); window.scrollTo(0, y); }
+  document.addEventListener('change', function (e) {
+    if (!e.target.matches('[data-ev-fail]') || !e.target.files || !e.target.files[0]) return;
+    var f = e.target.files[0]; e.target.value = '';
+    muatNaikEviden(f);
+  });
 
   /* Kuiz / peperiksaan */
   function sheetPenilaian(kelasId, jenis, p) {
@@ -3177,6 +3354,12 @@
     'pbd-ubah': function () { sheetUbahBab(); },
     'pbd-padam': function () { padamBab(); },
     'tp-pilih': function (el) { S.pbd.pilih = +el.dataset.tp; lukisPbd(); },
+    'pbd-mod': function (el) { S.pbd.mod = el.dataset.v; lukisPbd(); },
+    'pbd-sub-tambah': function () { sheetTulisSub(); },
+    'pbd-sub-ubah': function () { sheetUbahSub(); },
+    'pbd-sub-padam': function () { padamSub(); },
+    'ev-nota': function () { var f = document.querySelector('[data-form="ev-nota"]'); f.hidden = !f.hidden; if (!f.hidden) f.teks.focus(); },
+    'ev-padam': function (el) { padamEviden(el.dataset.id); },
     'tp-semua': function () { var p = S.pbd; simpanTp(muridKelas(p.kelasId).filter(function (m) { return !p.rows[m.id]; }).map(function (m) { return [m.id, p.pilih]; })); },
     'nilai-baru': function (el) { sheetPenilaian(el.dataset.id, el.dataset.jenis); },
     'nilai-ubah': function () { sheetPenilaian(S.nilai.kelasId, null, S.nilai.p); },
@@ -3218,6 +3401,7 @@
     'padam-kelas': async function (el) {
       var k = cariKelas(el.dataset.id); if (!k) return;
       if (!window.confirm('Padam kelas "' + k.nama + (k.subjek ? ' · ' + k.subjek : '') + '"? Semua rekod kelas ini akan dipadam dan tidak boleh dikembalikan.')) return;
+      await buangFailEviden('kelas_id', k.id); // gambar eviden dalam storan (versi 43)
       var r = await sb.from('kelas').delete().eq('id', k.id);
       if (r.error) { toast(errMsg(r.error)); return; }
       await loadData(true); toast('Kelas dipadam.'); go('#/urus');
@@ -3295,6 +3479,9 @@
     'gred': function (form) { return simpanGred(form, false); },
     'had': simpanHad,
     'penilaian': simpanPenilaian,
+    'pbd-sub-tulis': simpanSub,
+    'pbd-sub-ubah': simpanUbahSub,
+    'ev-nota': simpanNotaEviden,
     'pbd-ubah': async function (form) {
       var err = form.querySelector('[data-err]'), t = form.tajuk.value.trim();
       if (!t) { err.textContent = 'Tajuk tidak boleh kosong.'; return; }

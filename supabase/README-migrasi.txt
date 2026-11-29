@@ -24,3 +24,13 @@ Migrasi: jadual_buku
 - indeks unik (kelas_id, nama huruf kecil + ruang tunggal)
 - RLS buku_milik: guru sendiri + lulus; tambah hanya ke kelas sendiri; anon tiada akses
 Ujian (DO block, dibatalkan dengan RAISE): 7/7 lulus.
+
+== Versi 43 (29 Nov 2026): PBD subtopik & eviden ==
+Migrasi: pbd_subtopik_eviden (jadual baharu sahaja; jadual sedia ada tidak diubah)
+- pbd_sub (item_id -> pbd_item cascade, tajuk 1-150, urutan) — dikongsi ikut subjek seperti Bab
+- pbd_tp_sub (sub_id, murid_id) PK, kelas_id, tp 1-6 — TP panduan; TP Bab kekal dalam pbd_tp
+- eviden (murid, kelas, item, sub boleh null, jenis gambar|nota, teks <=500, laluan) + check
+- RLS: guru sendiri + lulus; tambah hanya untuk kelas/murid/Bab sendiri; laluan gambar mesti dalam folder <guru_id>/
+- storage bucket 'eviden': peribadi, had 1 MB, image/jpeg|webp|png; polisi baca/tambah/padam folder sendiri sahaja
+- App padam fail storan dahulu (buangFailEviden) sebelum padam subtopik / Bab / kelas (cascade pangkalan data tidak padam fail)
+Ujian (DO block, dibatalkan dengan RAISE): 15/15 lulus.

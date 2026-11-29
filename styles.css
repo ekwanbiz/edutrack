@@ -455,3 +455,14 @@ input[type="date"].input { min-height: 48px; }
 .kutipan-menu { margin-right: 8px; font-size: 22px; font-weight: 800; line-height: 1; color: var(--sub); flex-shrink: 0; }
 .ax-kad .ax-hadir { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #E0E7FF; color: #3730A3; }
 [data-mode="dark"] .ax-kad .ax-hadir { background: #312E81; color: #C7D2FE; }
+/* ---------- Versi 43: PBD subtopik & eviden ---------- */
+.sub-cip { display: flex; flex-wrap: wrap; gap: 8px; }
+.sub-cip-item, .sub-cip-tambah { min-height: 38px; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; }
+.sub-cip-item { background: var(--card); color: var(--text); border: 1.5px solid var(--line); text-decoration: none; }
+.sub-cip-tambah { background: var(--tint); color: var(--acc); border: 1.5px dashed var(--acc); cursor: pointer; }
+.ev-cip { display: inline-block; margin-top: 3px; margin-left: 4px; font-size: 11.5px; font-weight: 800; color: var(--sub); }
+.ev-gambar-btn { cursor: pointer; }
+.ev-item { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.ev-gambar img { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 10px; background: var(--bg); }
+.ev-nota { margin: 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+[hidden] { display: none !important; }
