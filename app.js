@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '70';
+  var VERSI = '71';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3924,6 +3924,11 @@
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') semakVersi(); });
 
+  /* ---------- Kekal log masuk (versi 71) ---------- */
+  var TIDAK_AKTIF_MS = 30 * 24 * 60 * 60 * 1000;
+  function tandaAktif() { if (S.session) pref.set('aktif_' + S.session.user.id, Date.now()); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tandaAktif(); });
+
   /* ---------- Mula ---------- */
   async function init() {
     applyTheme();
@@ -3935,6 +3940,20 @@
     var ralatOauth = /error_description=([^&]+)/.exec(location.hash + location.search);
     var r = await sb.auth.getSession();
     S.session = r.data.session;
+    // Versi 71 (permintaan cikgu): kekal log masuk — tidak perlu log masuk semula setiap kali buka app.
+    // Supabase menyimpan sesi dalam telefon dan memperbaharuinya sendiri. Log keluar automatik HANYA jika app
+    // tidak dibuka lebih 30 hari (keselamatan jika telefon hilang / ditukar). Jika ada rekod belum dihantar,
+    // jangan log keluar (rekod itu akan hilang) — tunggu sehingga dihantar.
+    if (S.session) {
+      var akhir = pref.get('aktif_' + S.session.user.id, null), c0 = kiraOutbox();
+      if (akhir && Date.now() - akhir > TIDAK_AKTIF_MS && !(c0.tunggu || c0.gagal)) {
+        padamCacheTelefon();
+        await sb.auth.signOut();
+        S.session = null;
+        setTimeout(function () { toast('Anda dilog keluar kerana app tidak digunakan lebih 30 hari. Sila log masuk semula.'); }, 300);
+      }
+    }
+    tandaAktif();
     if (ralatOauth && !S.session) {
       setTimeout(function () { toast('Log masuk Google tidak berjaya: ' + decodeURIComponent(ralatOauth[1].replace(/\+/g, ' '))); }, 300);
       history.replaceState(null, '', location.pathname + '#/');
@@ -3944,6 +3963,7 @@
       S.session = session;
       if (ev === 'PASSWORD_RECOVERY') { S.recovery = true; route(); return; }
       if (ev === 'SIGNED_OUT') { S.profil = null; S.loaded = false; route(); return; }
+      if (ev === 'SIGNED_IN') tandaAktif();
       if (ev === 'SIGNED_IN' && (session && session.user.id) !== sebelum) { S.profil = null; S.loaded = false; setTimeout(route, 0); }
     });
     window.addEventListener('hashchange', route);
