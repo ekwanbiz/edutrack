@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '40';
+  var VERSI = '41';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1326,8 +1326,8 @@
       S.buku = { kelasId: k.id, kunci: kunci, nama: baris.nama.trim(), kutipan: [], bukuId: baris.id };
       $app.innerHTML = '<div class="page">' + kepalaModul(k, 'tasktrack', 'Buku', balik) +
         '<div class="card between" style="padding:14px 16px"><div class="grow" style="min-width:0"><b style="display:block;font-size:17px">' + esc(S.buku.nama) + '</b><span class="sub">Belum ada kutipan</span></div><button class="icon-sm" data-act="buku-ubah" aria-label="Ubah nama atau padam buku">' + I.edit + '</button></div>' +
-        '<button class="btn block" data-act="buku-kutip">' + I.qr.replace(/width="34" height="34"/, 'width="22" height="22"') + ' Kutip buku ini</button>' +
-        '<div class="card empty"><p class="sub">Tekan <b>Kutip buku ini</b>, pilih tarikh, kemudian scan QR pada buku murid.</p></div></div>';
+        '<button class="btn block" data-act="buku-kutip">+ Tarikh kutipan</button>' +
+        '<div class="card empty"><p class="sub">Tekan <b>+ Tarikh kutipan</b> dan pilih tarikh. Kemudian buka tarikh itu untuk <b>Scan kutip buku</b>.</p></div></div>';
       return;
     }
     var ids = kutipan.map(function (t) { return t.id; }), st = [];
@@ -1383,7 +1383,7 @@
     }
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'tasktrack', 'Buku', balik) +
       '<div data-outbox>' + htmlOutbox() + '</div>' + ringkasan +
-      '<button class="btn block" data-act="buku-kutip">' + I.qr.replace(/width="34" height="34"/, 'width="22" height="22"') + ' Kutip buku ini</button>' +
+      '<button class="btn block" data-act="buku-kutip">+ Tarikh kutipan</button>' +
       seg + isi + '</div>';
   }
 
@@ -1443,15 +1443,17 @@
 
   function sheetKutipBuku() {
     var b = S.buku;
-    openSheet('<h2>Kutip: ' + esc(b.nama) + '</h2>' +
+    // Versi 41 (permintaan cikgu): halaman buku hanya cipta tarikh; scan dibuat di dalam tarikh itu.
+    openSheet('<h2>Tarikh kutipan: ' + esc(b.nama) + '</h2>' +
       '<form class="stack" style="gap:14px" data-form="kutip-buku" novalidate>' +
-        '<label class="field"><span>Tarikh kutipan</span><input class="input" name="tarikh" type="date" value="' + hariIni() + '" required></label>' +
-        '<p class="sub" style="margin:0">Jika buku ini sudah dikutip pada tarikh sama, app sambung kutipan itu.</p>' +
-        '<p class="error" data-err></p><button class="btn block" type="submit">Mula scan</button></form>', { label: 'Kutip buku' });
+        '<label class="field"><span>Tarikh kutipan</span><input class="input" name="tarikh" type="date" value="' + hariIni() + '" max="' + hariIni() + '" required></label>' +
+        '<p class="sub" style="margin:0">Selepas itu, tarikh dibuka. Tekan <b>Scan kutip buku</b> di dalamnya. Jika tarikh ini sudah ada, app buka tarikh itu.</p>' +
+        '<p class="error" data-err></p><button class="btn block" type="submit">Tambah tarikh</button></form>', { label: 'Tarikh kutipan' });
   }
   async function simpanKutipBuku(form) {
     var b = S.buku, err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]'), tarikh = form.tarikh.value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) { err.textContent = 'Pilih tarikh.'; return; }
+    if (tarikh > hariIni()) { err.textContent = 'Tarikh tidak boleh selepas hari ini.'; return; }
     var ada = b.kutipan.filter(function (t) { return t.tarikh === tarikh; })[0], id = ada && ada.id;
     if (!id) {
       btn.disabled = true;
@@ -1460,7 +1462,9 @@
       if (r.error) { err.textContent = errMsg(r.error); return; }
       id = r.data.id;
     }
-    closeSheet(); sediaBunyi(); S.tt = null; go('#/kutip/' + b.kelasId + '/' + id);
+    closeSheet(); S.tt = null;
+    if (ada) toast('Tarikh ini sudah ada — dibuka.'); else tandaDisimpan();
+    go('#/modul/tasktrack/' + b.kelasId + '/' + id);
   }
   function sheetUbahBuku() {
     var b = S.buku;
@@ -1632,8 +1636,8 @@
       '</div>' +
       (c.murid.length
         ? '<div class="tt-aksi">' +
-            (c.kosong ? '<button class="btn" data-act="tt-semua" data-tt-semua>' + I.check + (c.mula ? ' Baki ' + kt.semua.toLowerCase() : ' ' + kt.semua) + '</button>' : '') +
-            (tt.tugasan.jenis === 'buku' ? '<button class="btn secondary" data-act="tt-kutip">' + I.qr.replace(/width="34" height="34"/, 'width="22" height="22"') + ' Scan kutip buku</button>' : '') +
+            (bk ? '<button class="btn" data-act="tt-kutip">' + I.qr.replace(/width="34" height="34"/, 'width="22" height="22"') + ' Scan kutip buku</button>' : '') +
+            (c.kosong ? '<button class="btn' + (bk ? ' secondary' : '') + '" data-act="tt-semua" data-tt-semua>' + I.check + (c.mula ? ' Baki ' + kt.semua.toLowerCase() : ' ' + kt.semua) + '</button>' : '') +
           '</div>' +
           '<p class="sub" style="margin:0">' + (c.mula ? 'Tekan nama murid untuk tukar <b>' + kt.ya + ' / ' + kt.tak + '</b>.' + (bk ? ' Tekan lama untuk <b>Lewat</b> atau <b>Dikecualikan</b>.' : '') : (tt.tugasan.jenis === 'buku' ? 'Tekan <b>Scan kutip buku</b> untuk scan buku yang dihantar, atau <b>Semua hantar</b> lalu tekan nama yang tidak hantar.' : 'Tekan <b>Semua siap</b>, kemudian tekan nama murid yang tidak siap.')) + '</p>' +
           (bk && tt.takHadir && Object.keys(tt.takHadir).length ? '<p class="sub" style="margin:0">' + Object.keys(tt.takHadir).length + ' murid tidak hadir pada tarikh ini (ikut Kehadiran). Jika buku mereka tidak di-scan, mereka ditanda <b>Dikecualikan</b> bila Selesai. Tekan nama untuk tukar ke <b>Hantar</b> (cth. kawan tolong hantar).</p>' : '') +
