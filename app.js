@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '78';
+  var VERSI = '79';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -189,7 +189,6 @@
   /* ---------- Ikon ---------- */
   var I = {
     back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
-    mata: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     clock: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
     search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
@@ -1207,20 +1206,17 @@
       nota: 'Murid dengan TP1 atau TP2 dalam sekurang-kurangnya satu Bab. Warna ikut bilangan murid: kuning 3, oren 7, merah 10.' }
   ];
   function tahapDari(had, n) { return n >= had[2] ? 2 : n >= had[1] ? 1 : n >= had[0] ? 0 : -1; }
-  // Versi 77 (keputusan cikgu, pilihan B): "Tangani" = murid DIPANTAU sehingga masalah selesai (tiada had 7 hari).
-  // Selesai (homework siap / hadir semula / buku dihantar / TP naik) → rekod ditutup (`selesai` = hari ini), tanda hilang.
-  // Bertambah teruk (tahap naik) → murid kembali ke "Perlu ditangani", dengan nota sejak bila dipantau.
+  var TUNDA_HARI = 7; // "Dah tangani" senyapkan notifikasi murid itu 7 hari, kecuali jadi lebih teruk
   async function muatNotif(kelasId) {
     var res = await Promise.all([
       sb.rpc('tak_hadir_berturut', { p_kelas: kelasId, p_min: 3 }),
       sb.rpc('kr_tertunggak', { p_kelas: kelasId }),
       sb.rpc('buku_tak_hantar', { p_kelas: kelasId }),
       sb.rpc('tp_rendah', { p_kelas: kelasId, p_had: 2 }),
-      sb.from('tindakan_notif').select('id,murid_id,jenis,tahap,tindakan,dicipta').eq('kelas_id', kelasId).is('selesai', null).order('dicipta')
+      sb.from('tindakan_notif').select('murid_id,jenis,tahap,tindakan,tunda_hingga,dicipta').eq('kelas_id', kelasId).gte('tunda_hingga', hariIni()).order('dicipta')
     ]);
-    var tunda = {}, semuaRekod = {}; // tunda[jenis][murid] = rekod terkini yang belum selesai
-    if (!res[4].error) (res[4].data || []).forEach(function (x) { (tunda[x.jenis] = tunda[x.jenis] || {})[x.murid_id] = x; (semuaRekod[x.jenis + x.murid_id] = semuaRekod[x.jenis + x.murid_id] || []).push(x.id); });
-    var tutup = [];
+    var tunda = {}; // tunda[jenis][murid] = rekod terkini
+    if (!res[4].error) (res[4].data || []).forEach(function (x) { (tunda[x.jenis] = tunda[x.jenis] || {})[x.murid_id] = x; });
     var d = { kelasId: kelasId, kotak: [] };
     NOTIF.forEach(function (n, i) {
       var r = res[i], semua = {}, aktif = {}, senyap = {};
@@ -1229,33 +1225,22 @@
       ids.forEach(function (id) {
         var t = n.ikutMurid ? tahapDari(n.had, semua[id]) : tKelas, tg = tunda[n.id] && tunda[n.id][id];
         if (n.ikutMurid && t < 0) return;
-        if (tg && t <= tg.tahap) senyap[id] = { bil: semua[id], t: t, rekod: tg }; // dipantau & tidak lebih teruk
-        else aktif[id] = { bil: semua[id], t: t, rekod: tg || null };             // tg ada = bertambah teruk sejak dipantau
-      });
-      // masalah sudah selesai → tutup rekod pemantauan murid itu
-      if (!r.error && tunda[n.id]) Object.keys(tunda[n.id]).forEach(function (id) {
-        var ada = semua[id] !== undefined && (!n.ikutMurid || tahapDari(n.had, semua[id]) >= 0);
-        if (!ada) tutup = tutup.concat(semuaRekod[n.id + id] || []);
+        if (tg && t <= tg.tahap) senyap[id] = { bil: semua[id], t: t, rekod: tg }; // sudah ditangani & tidak lebih teruk
+        else aktif[id] = { bil: semua[id], t: t };
       });
       var aIds = Object.keys(aktif);
       var tKotak = n.ikutMurid ? aIds.reduce(function (mx, id) { return Math.max(mx, aktif[id].t); }, -1) : (aIds.length ? tKelas : -1);
       d[n.id] = { aktif: aktif, senyap: senyap };
-      var bilPantau = Object.keys(senyap).length;
-      if (tKotak >= 0 || bilPantau) d.kotak.push({ n: n, bil: aIds.length, t: tKotak, pantau: bilPantau });
+      if (tKotak >= 0) d.kotak.push({ n: n, bil: aIds.length, t: tKotak });
     });
     S.notif = d;
-    if (tutup.length) sb.from('tindakan_notif').update({ selesai: hariIni() }).in('id', tutup).then(function () {});
     var el = $app.querySelector('[data-notif]');
     if (!el || S.kelasTerakhir !== kelasId) return;
     el.hidden = !d.kotak.length;
     el.innerHTML = d.kotak.map(function (x) {
-      var pantau = x.pantau ? '<small class="nf-pantau">' + I.mata + x.pantau + ' dipantau</small>' : '';
-      if (x.t < 0) // semua sudah ditangani → kotak tenang (bukan amaran)
-        return '<button class="alert tenang" data-act="notif" data-jenis="' + x.n.id + '" data-id="' + kelasId + '" aria-label="' + x.n.label + ': ' + x.pantau + ' murid dipantau">' +
-          '<b class="nf-mata">' + I.mata.replace('width="16" height="16"', 'width="18" height="18"') + x.pantau + '</b><span class="notif-teks"><span>' + x.n.label + '</span><small class="tahap-kata">Dipantau</small></span></button>';
       var w = TAHAP[x.t];
-      return '<button class="alert" data-act="notif" data-jenis="' + x.n.id + '" data-id="' + kelasId + '" data-tahap="' + w.id + '" style="background:' + w.bg + ';box-shadow:inset 0 0 0 2px ' + w.bd + '" aria-label="' + x.n.label + ': ' + x.bil + ' murid, ' + w.kata + (x.pantau ? ', ' + x.pantau + ' dipantau' : '') + '">' +
-        '<b style="color:' + w.no + '"><i class="tahap-ikon" aria-hidden="true">' + w.ikon + '</i>' + x.bil + '</b><span class="notif-teks"><span>' + x.n.label + '</span><small class="tahap-kata" style="color:' + w.no + '">' + w.kata + '</small>' + pantau + '</span></button>';
+      return '<button class="alert" data-act="notif" data-jenis="' + x.n.id + '" data-id="' + kelasId + '" data-tahap="' + w.id + '" style="background:' + w.bg + ';box-shadow:inset 0 0 0 2px ' + w.bd + '" aria-label="' + x.n.label + ': ' + x.bil + ' murid, ' + w.kata + '">' +
+        '<b style="color:' + w.no + '"><i class="tahap-ikon" aria-hidden="true">' + w.ikon + '</i>' + x.bil + '</b><span class="notif-teks"><span>' + x.n.label + '</span><small class="tahap-kata" style="color:' + w.no + '">' + w.kata + '</small></span></button>';
     }).join('');
   }
   function cipTahap(t, teks) {
@@ -1283,19 +1268,18 @@
     var pautan = function (m) { return '#/murid/' + m.id + '/' + mod[1]; };
     var baris = function (m) {
       var x = v.aktif[m.id], w = TAHAP[x.t];
-      return '<div class="notif-row"><a class="list-row" style="color:inherit;text-decoration:none" href="' + pautan(m) + '"><span class="murid-av" style="width:36px;height:36px;font-size:13px;background:' + w.bg + ';color:' + w.no + '">' + esc(inisial(m.nama)) + '</span><span class="grow" style="min-width:0"><span style="display:block;font-size:15px;font-weight:600">' + esc(m.nama) + '</span>' +
-        (x.rekod ? '<span class="sub nf-teruk">▲ Bertambah teruk sejak dipantau (' + esc(tarikhPendek(x.rekod.dicipta.slice(0, 10))) + ')</span>' : '') + '</span>' + cipTahap(x.t, x.bil + ' ' + n.unit) + '</a>' +
+      return '<div class="notif-row"><a class="list-row" style="color:inherit;text-decoration:none" href="' + pautan(m) + '"><span class="murid-av" style="width:36px;height:36px;font-size:13px;background:' + w.bg + ';color:' + w.no + '">' + esc(inisial(m.nama)) + '</span><span class="grow" style="font-size:15px;font-weight:600">' + esc(m.nama) + '</span>' + cipTahap(x.t, x.bil + ' ' + n.unit) + '</a>' +
         '<button class="btn secondary tangani-btn" data-act="tangani" data-jenis="' + jenis + '" data-id="' + kelasId + '" data-murid="' + m.id + '">Tangani</button></div>';
     };
     var barisSenyap = function (m) {
       var x = v.senyap[m.id];
-      return '<a class="list-row senyap" style="color:inherit;text-decoration:none" href="' + pautan(m) + '"><span class="murid-av nf-av-pantau">' + I.mata + '</span><span class="grow" style="min-width:0"><b style="display:block;font-size:14px">' + esc(m.nama) + '</b><span class="sub">' + esc(x.rekod.tindakan) + ' · sejak ' + esc(tarikhPendek(x.rekod.dicipta.slice(0, 10))) + '</span></span><span class="chip" style="background:#E6ECF7;color:#1E3A70">' + x.bil + ' ' + n.unit + '</span>' + I.chev + '</a>';
+      return '<a class="list-row senyap" style="color:inherit;text-decoration:none" href="' + pautan(m) + '"><span class="murid-av" style="width:36px;height:36px;font-size:13px;background:var(--soft);color:var(--muted)">' + esc(inisial(m.nama)) + '</span><span class="grow"><b style="display:block;font-size:14px">' + esc(m.nama) + '</b><span class="sub">✓ ' + esc(x.rekod.tindakan) + ' · senyap hingga ' + labelTarikh(x.rekod.tunda_hingga) + '</span></span><span class="chip" style="background:var(--soft);color:var(--muted)">' + x.bil + ' ' + n.unit + '</span></a>';
     };
     $app.innerHTML = '<div class="page">' + kepala +
       '<p class="sub" style="margin:0">' + n.nota + ' Tekan nama untuk lihat butiran.</p>' + petunjuk +
       '<div class="card" style="padding:4px 14px">' + (aktif.length ? aktif.map(baris).join('') : '<p class="sub" style="padding:12px 2px">✓ Tiada murid yang perlu ditangani.</p>') + '</div>' +
       // Versi 76 (permintaan cikgu): "Sudah ditangani" jadi butang (sama seperti Sejarah pengajaran) — tekan untuk buka & skrol.
-      (senyap.length ? '<button class="aj-sejarah-btn" data-act="nf-ditangani" data-jenis="' + jenis + '" aria-expanded="' + !!S.nfBuka + '"><span style="color:#1E3A70;display:inline-flex">' + I.mata.replace('width="16" height="16"', 'width="20" height="20"') + '</span><span class="grow">Sedang dipantau</span>' +
+      (senyap.length ? '<button class="aj-sejarah-btn" data-act="nf-ditangani" data-jenis="' + jenis + '" aria-expanded="' + !!S.nfBuka + '">' + I.check + '<span class="grow">Sudah ditangani</span>' +
         '<span class="chip" style="background:var(--tint-now);color:var(--acc)">' + senyap.length + '</span><span class="aj-panah' + (S.nfBuka ? ' buka' : '') + '">' + I.chev + '</span></button>' +
         (S.nfBuka ? '<div class="card" style="padding:4px 14px">' + senyap.map(barisSenyap).join('') + '</div>' : '') : '') +
     '</div>';
@@ -1313,7 +1297,7 @@
         PILIH_TINDAKAN.map(function (p, i) { return '<label class="chip-radio"><input type="radio" name="pilih" value="' + p + '"' + (i === 0 ? ' checked' : '') + '><span>' + p + '</span></label>'; }).join('') +
       '</fieldset>' +
       '<label class="field"><span>Nota (pilihan)</span><textarea class="input catatan-in" name="nota" maxlength="200" placeholder="cth. Ibu kata murid demam"></textarea></label>' +
-      '<p class="sub" style="margin:0">Disimpan dalam Catatan murid. Murid ini akan <b>dipantau</b> sehingga masalah selesai, dan kembali ke senarai jika keadaan bertambah teruk.</p>' +
+      '<p class="sub" style="margin:0">Disimpan dalam Catatan murid. Notifikasi murid ini disenyapkan ' + TUNDA_HARI + ' hari, kecuali keadaan jadi lebih teruk.</p>' +
       '<p class="error" data-err></p><button class="btn block" type="submit">Simpan tindakan</button>' +
     '</form>', { label: 'Tangani' });
   }
@@ -1323,7 +1307,7 @@
     var tindakan = pilih + (nota ? ': ' + nota : '');
     var kelasId = form.dataset.id, muridId = form.dataset.murid, t = +form.dataset.tahap;
     btn.disabled = true; err.textContent = '';
-    var r1 = await sb.from('tindakan_notif').insert({ murid_id: muridId, kelas_id: kelasId, jenis: n.id, tahap: t, tindakan: tindakan.slice(0, 300) });
+    var r1 = await sb.from('tindakan_notif').insert({ murid_id: muridId, kelas_id: kelasId, jenis: n.id, tahap: t, tindakan: tindakan.slice(0, 300), tunda_hingga: tambahHari(hariIni(), TUNDA_HARI) });
     if (r1.error) { btn.disabled = false; err.textContent = rangkaianGagal(r1.error) ? 'Perlu internet untuk simpan tindakan.' : errMsg(r1.error); return; }
     // rekod juga dalam Catatan murid (supaya ada sejarah tindakan)
     var r2 = await sb.from('catatan').insert({ murid_id: muridId, teks: (TAHAP[t].ikon + ' ' + n.label + ' (' + form.dataset.bil + ' ' + n.unit + '): ' + tindakan).slice(0, 500) });
@@ -3587,9 +3571,7 @@
       }).join('') : '';
       return '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</b>' + pbd + nilai + '</div>';
     }).join('');
-    var jalur = await jalurPantau(muridId, ['tp'], function (j, kid) { return bab.some(function (x) { return x.kelas_id === kid && x.tp <= 2; }) ? 0 : -1; });
-    if (location.hash !== '#/murid/' + muridId + '/nilai') return;
-    $app.innerHTML = '<div class="page">' + kepala + jalur + (html || '<div class="card empty"><p class="sub">Belum ada rekod PBD atau markah.</p></div>') + '</div>';
+    $app.innerHTML = '<div class="page">' + kepala + (html || '<div class="card empty"><p class="sub">Belum ada rekod PBD atau markah.</p></div>') + '</div>';
   }
 
   /* ---------- Kehadiran murid (versi 59): semua tarikh tidak hadir + sebab, ikut kelas & bulan ----------
@@ -3619,30 +3601,12 @@
         }).join('') : '<span class="sub">✓ Tiada rekod tidak hadir.</span>') +
       '</div>';
     }).join('');
-    var jalur = await jalurPantau(muridId, ['lama'], function (j, kid) {
-      var n = 0; data.filter(function (h) { return h.kelas_id === kid; }).some(function (h) { if (h.hadir) return true; n++; return false; }); // data terbaru dahulu
-      return tahapDari(NOTIF[0].had, n);
-    });
-    if (location.hash !== '#/murid/' + muridId + '/hadir') return;
-    $app.innerHTML = '<div class="page">' + kepala + jalur + (html || '<div class="card empty"><p class="sub">Belum ada rekod kehadiran.</p></div>') + '</div>';
+    $app.innerHTML = '<div class="page">' + kepala + (html || '<div class="card empty"><p class="sub">Belum ada rekod kehadiran.</p></div>') + '</div>';
   }
 
   /* ---------- Buku murid (versi 55): semua homework Tidak siap + buku Tidak hantar untuk SEORANG murid ----------
      Dibuka dari profil Murid → Rekod → Buku. Tekan Siap / Hantar → disimpan terus (boleh tanpa internet, guna peti
      keluar yang sama dengan modul Buku), item hilang dari senarai, toast dengan Undo. */
-  // Versi 77: jalur "Sedang dipantau" di halaman murid. tahapKini(jenis, kelasId) → tahap semasa
-  // (-1 = sudah selesai → tidak dipapar; > tahap ketika ditangani → "bertambah teruk").
-  async function jalurPantau(muridId, jenisList, tahapKini) {
-    var r = await sb.from('tindakan_notif').select('jenis,kelas_id,tahap,tindakan,dicipta').eq('murid_id', muridId).is('selesai', null).in('jenis', jenisList).order('dicipta', { ascending: false });
-    if (r.error) return '';
-    var dah = {};
-    return (r.data || []).filter(function (x) { var k = x.jenis + x.kelas_id; if (dah[k]) return false; dah[k] = 1; return cariKelas(x.kelas_id) && tahapKini(x.jenis, x.kelas_id) >= 0; }).map(function (x) {
-      var n = NOTIF.filter(function (y) { return y.id === x.jenis; })[0], teruk = tahapKini(x.jenis, x.kelas_id) > x.tahap;
-      return '<div class="nf-jalur' + (teruk ? ' teruk' : '') + '">' + I.mata.replace('width="16" height="16"', 'width="20" height="20"') +
-        '<span><b>' + (teruk ? 'Bertambah teruk sejak dipantau' : 'Sedang dipantau') + '</b> · ' + esc(n ? n.label : '') + ' · sejak ' + esc(tarikhPendek(x.dicipta.slice(0, 10))) + '<br>' + esc(x.tindakan) + '</span></div>';
-    }).join('');
-  }
-
   async function renderBukuMurid(muridId) {
     var m = S.murid.filter(function (x) { return x.id === muridId; })[0];
     if (!m) return go('#/');
@@ -3659,10 +3623,7 @@
       return x.ket !== 'kecuali';
     }).map(function (x) { return x.tugasan; });
     item.sort(function (a, b) { return (a.tarikh_hantar || a.tarikh) < (b.tarikh_hantar || b.tarikh) ? 1 : -1; });
-    var bil = {}; item.forEach(function (t) { var k = t.jenis + t.kelas_id; bil[k] = (bil[k] || 0) + 1; });
-    var jalur = await jalurPantau(muridId, ['kr', 'buku'], function (j, kid) { var n = NOTIF.filter(function (y) { return y.id === j; })[0]; return tahapDari(n.had, bil[j + kid] || 0); });
-    if (location.hash !== '#/murid/' + muridId + '/buku') return;
-    S.bukuMurid = { muridId: muridId, item: item, kepala: kepala + jalur };
+    S.bukuMurid = { muridId: muridId, item: item, kepala: kepala };
     lukisBukuMurid();
   }
   function lukisBukuMurid() {
