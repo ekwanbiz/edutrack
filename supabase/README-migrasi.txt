@@ -12,3 +12,8 @@ Migrasi: log_masuk_google_perlu_kod + guna_kod_semak_baris
 - tetap_status_guru: tidak mengubah akaun perlu_kod
 - Kod pendaftaran ditetapkan: BEA0100 (permintaan cikgu)
 Ujian (DO block, dibatalkan dengan RAISE): 13/13 lulus.
+
+== Versi 37 (29 Nov 2026): tarikh hantar homework ==
+Migrasi: tugasan_tarikh_hantar (dengan kebenaran cikgu; 9 rekod sedia ada tidak diubah)
+- tugasan.tarikh_hantar date (boleh kosong) + check tarikh_hantar >= tarikh
+- ringkasan_tugasan: tambah lajur tarikh_hantar (fungsi dicipta semula; execute: authenticated, service_role)

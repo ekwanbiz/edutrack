@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '36';
+  var VERSI = '37';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -100,6 +100,9 @@
   }
   var NAMA_HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
   var NAMA_BULAN = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+  // "Jum, 27 Nov" — untuk baris Beri / Hantar homework (versi 37)
+  function tarikhPendek(iso) { var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return NAMA_HARI[d.getDay()].slice(0, 3) + ', ' + d.getDate() + ' ' + NAMA_BULAN[d.getMonth()]; }
+  function labelBeriHantar(t) { return t.tarikh_hantar ? 'Beri ' + tarikhPendek(t.tarikh) + ' · Hantar ' + tarikhPendek(t.tarikh_hantar) : labelTarikh(t.tarikh, true); }
   function labelTarikh(iso, panjang) {
     var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
     var t = NAMA_HARI[d.getDay()] + ', ' + d.getDate() + ' ' + NAMA_BULAN[d.getMonth()];
@@ -1230,7 +1233,7 @@
         : '<button class="btn block" data-act="tt-baru" data-id="' + k.id + '" data-jenis="kr">+ Homework baharu</button>') +
       (tab === 'buku' ? senaraiBukuHtml(k, list) : list.length ? '<div class="card list-card">' + list.map(function (t) {
         var info = t.ditanda ? t.siap + '/' + bil + ' ' + kt.ya.toLowerCase() : 'Belum ditanda';
-        return '<a class="list-item" href="#/modul/tasktrack/' + k.id + '/' + t.id + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(t.tajuk) + '</b><span class="sub">' + esc(labelTarikh(t.tarikh, true)) + ' · ' + info + '</span></span>' +
+        return '<a class="list-item" href="#/modul/tasktrack/' + k.id + '/' + t.id + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(t.tajuk) + '</b><span class="sub">' + esc(tab === 'buku' ? labelTarikh(t.tarikh, true) : labelBeriHantar(t)) + ' · ' + info + '</span></span>' +
           (t.tidak_siap ? '<span class="chip" style="background:#FFEDD5;color:#C2410C">' + t.tidak_siap + (tab === 'buku' ? ' tak hantar' : ' tak siap') + '</span>' : (t.ditanda ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)">' + I.check + '</span>' : '')) +
           '<span class="muted">' + I.chev + '</span></a>';
       }).join('') + '</div>'
@@ -1408,25 +1411,42 @@
     openSheet('<h2>' + (t ? 'Ubah ' + kt.label.toLowerCase() : jenis === 'buku' ? 'Buku baharu' : kt.label + ' baharu') + '</h2>' +
       '<form class="stack" style="gap:14px" data-form="tugasan" data-kelas="' + kelasId + '" data-jenis="' + jenis + '"' + (t ? ' data-id="' + t.id + '"' : '') + ' novalidate>' +
         '<label class="field"><span>' + (jenis === 'buku' ? 'Nama buku' : 'Tajuk') + '</span><input class="input" name="tajuk" maxlength="120" placeholder="' + kt.tajuk + '" value="' + (t ? esc(t.tajuk) : '') + '" required></label>' +
-        '<label class="field"><span>Tarikh</span><input class="input" name="tarikh" type="date" value="' + (t ? t.tarikh : hariIni()) + '" required></label>' +
+        (jenis === 'buku'
+          ? '<label class="field"><span>Tarikh</span><input class="input" name="tarikh" type="date" value="' + (t ? t.tarikh : hariIni()) + '" required></label>'
+          // Homework (versi 37): tarikh beri + tarikh hantar. Homework baharu: tarikh hantar wajib dipilih guru (tiada nilai asal).
+          : '<div class="row" style="gap:10px;align-items:flex-start"><label class="field grow" style="min-width:0"><span>Tarikh beri</span><input class="input" name="tarikh" type="date" value="' + (t ? t.tarikh : hariIni()) + '" required></label>' +
+            '<label class="field grow" style="min-width:0"><span>Tarikh hantar</span><input class="input" name="hantar" type="date" value="' + (t && t.tarikh_hantar ? t.tarikh_hantar : '') + '" min="' + (t ? t.tarikh : hariIni()) + '"' + (t ? '' : ' required') + '></label></div>') +
         '<p class="error" data-err></p><button class="btn block" type="submit">' + (t ? 'Simpan' : jenis === 'buku' ? 'Mula scan' : 'Cipta') + '</button></form>',
       { label: t ? 'Ubah tajuk' : kt.label + ' baharu', focus: 'input[name=tajuk]' });
   }
 
+  // Borang homework: tarikh hantar tidak boleh sebelum tarikh beri — had (min) dikemas bila tarikh beri berubah.
+  document.addEventListener('change', function (e) {
+    var f = e.target.form;
+    if (!f || f.dataset.form !== 'tugasan' || e.target.name !== 'tarikh' || !f.hantar) return;
+    f.hantar.min = e.target.value;
+    if (f.hantar.value && f.hantar.value < e.target.value) f.hantar.value = e.target.value;
+  });
   async function simpanTugasan(form) {
     var err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
     var tajuk = form.tajuk.value.trim(), tarikh = form.tarikh ? form.tarikh.value : hariIni();
     if (!tajuk) { err.textContent = 'Tajuk tidak boleh kosong.'; return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) { err.textContent = 'Pilih tarikh.'; return; }
+    var kelasId = form.dataset.kelas, id = form.dataset.id, ubah = { tajuk: tajuk, tarikh: tarikh };
+    if (form.hantar) {
+      var hantar = form.hantar.value;
+      if (!hantar && !id) { err.textContent = 'Pilih tarikh hantar.'; return; }
+      if (hantar && hantar < tarikh) { err.textContent = 'Tarikh hantar tidak boleh sebelum tarikh beri.'; return; }
+      ubah.tarikh_hantar = hantar || null;
+    }
     btn.disabled = true;
-    var kelasId = form.dataset.kelas, id = form.dataset.id;
     var r = id
-      ? await sb.from('tugasan').update({ tajuk: tajuk, tarikh: tarikh }).eq('id', id)
-      : await sb.from('tugasan').insert({ kelas_id: kelasId, tajuk: tajuk, tarikh: tarikh, jenis: form.dataset.jenis === 'buku' ? 'buku' : 'kr' }).select('id').single();
+      ? await sb.from('tugasan').update(ubah).eq('id', id)
+      : await sb.from('tugasan').insert(Object.assign({ kelas_id: kelasId, jenis: form.dataset.jenis === 'buku' ? 'buku' : 'kr' }, ubah)).select('id').single();
     btn.disabled = false;
     if (r.error) { err.textContent = errMsg(r.error); return; }
     closeSheet();
-    if (id) { if (S.tt && S.tt.tugasan.id === id) { S.tt.tugasan.tajuk = tajuk; S.tt.tugasan.tarikh = tarikh; lukisTugasan(); } toast('Dikemas kini.'); }
+    if (id) { if (S.tt && S.tt.tugasan.id === id) { Object.assign(S.tt.tugasan, ubah); lukisTugasan(); } toast('Dikemas kini.'); }
     else if (form.dataset.jenis === 'buku') { sediaBunyi(); S.tt = null; go('#/kutip/' + kelasId + '/' + r.data.id); }
     else go('#/modul/tasktrack/' + kelasId + '/' + r.data.id);
   }
@@ -1444,7 +1464,7 @@
   /* ---------- TaskTrack: satu tugasan ---------- */
   async function muatTugasan(kelasId, tugasanId) {
     var res = await Promise.all([
-      sb.from('tugasan').select('id,tajuk,tarikh,kelas_id,jenis').eq('id', tugasanId).maybeSingle(),
+      sb.from('tugasan').select('id,tajuk,tarikh,tarikh_hantar,kelas_id,jenis').eq('id', tugasanId).maybeSingle(),
       sb.from('status_tugasan').select('murid_id,siap,ket').eq('tugasan_id', tugasanId)
     ]);
     var e = res[0].error || res[1].error, cKey = 'et_cache_tt_' + uid() + '_' + tugasanId, tugasan, rows = {}, ket = {}, luar = false;
@@ -1487,7 +1507,7 @@
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'tasktrack', 'Buku', balik) +
       '<div data-outbox>' + htmlOutbox() + '</div>' +
       (tt.luar ? '<div class="card luar-nota">Tiada internet. Tanda disimpan dalam telefon dan dihantar automatik bila ada isyarat.</div>' : '') +
-      '<div class="card between" style="padding:12px 14px;gap:8px"><div class="grow" style="min-width:0"><b style="display:block;font-size:16px">' + esc(tt.tugasan.tajuk) + '</b><span class="sub">' + kt.label + ' · ' + esc(labelTarikh(tt.tugasan.tarikh, true)) + '</span></div>' +
+      '<div class="card between" style="padding:12px 14px;gap:8px"><div class="grow" style="min-width:0"><b style="display:block;font-size:16px">' + esc(tt.tugasan.tajuk) + '</b><span class="sub">' + kt.label + ' · ' + esc(tt.tugasan.jenis === 'buku' ? labelTarikh(tt.tugasan.tarikh, true) : labelBeriHantar(tt.tugasan)) + '</span></div>' +
         '<button class="icon-sm" data-act="tt-ubah" aria-label="Ubah tajuk dan tarikh">' + I.edit + '</button><button class="icon-sm" data-act="tt-padam" aria-label="Padam tugasan" style="color:var(--danger)">' + I.trash + '</button></div>' +
       '<div class="card between" style="padding:14px 16px">' +
         '<div class="row" style="align-items:baseline;gap:6px"><span style="font-size:30px;font-weight:800;color:var(--acc)" data-tt-siap>' + (c.mula ? c.siap : '–') + '</span><span class="sub">/ ' + c.murid.length + ' ' + kt.ya.toLowerCase() + '</span></div>' +
@@ -2762,7 +2782,7 @@
       if (!list.length) return '<p class="sub" style="margin:0">Tiada ' + kt.label.toLowerCase() + '.</p>';
       return list.map(function (g) {
         var v = t.st[g.id];
-        return '<div class="tdk-row"><span class="grow"><b>' + esc(g.tajuk) + '</b><span class="sub">' + esc(labelTarikh(g.tarikh).replace('Hari ini · ', 'Hari ini, ')) + '</span></span>' +
+        return '<div class="tdk-row"><span class="grow"><b>' + esc(g.tajuk) + '</b><span class="sub">' + esc(g.tarikh_hantar ? labelBeriHantar(g) : labelTarikh(g.tarikh).replace('Hari ini · ', 'Hari ini, ')) + '</span></span>' +
           seg(v === true ? 'y' : v === false ? 'n' : '', [['tdk-tg', '✓ ' + kt.ya, ' data-id="' + g.id + '" data-v="1"', 'y', 'ok'], ['tdk-tg', '✗ ' + kt.tak, ' data-id="' + g.id + '" data-v="0"', 'n', 'no']]) + '</div>';
       }).join('');
     }
@@ -3233,7 +3253,7 @@
     try {
       var res = await Promise.all([
         ambilSemua('kehadiran', 'kelas_id,murid_id,tarikh,hadir,sebab', ['tarikh', 'kelas_id', 'murid_id']),
-        ambilSemua('status_tugasan', 'tugasan_id,murid_id,siap,ket,tugasan(kelas_id,tajuk,tarikh,jenis)', ['tugasan_id', 'murid_id']),
+        ambilSemua('status_tugasan', 'tugasan_id,murid_id,siap,ket,tugasan(kelas_id,tajuk,tarikh,tarikh_hantar,jenis)', ['tugasan_id', 'murid_id']),
         ambilSemua('pbd_tp', 'item_id,kelas_id,murid_id,tp,pbd_item(tajuk,urutan)', ['item_id', 'murid_id']),
         ambilSemua('markah', 'penilaian_id,murid_id,markah,penilaian(kelas_id,jenis,tajuk,tarikh,markah_penuh)', ['penilaian_id', 'murid_id'])
       ]);
@@ -3248,7 +3268,7 @@
       }
       S.kelas.forEach(function (k) { muridKelas(k.id).forEach(function (m) { b('Murid', k.id, m.id, '', 'Senarai murid', '', ''); }); });
       res[0].forEach(function (r) { b('Kehadiran', r.kelas_id, r.murid_id, r.tarikh, 'Kehadiran', r.hadir ? 'Hadir' : 'Tidak hadir', r.sebab); });
-      res[1].forEach(function (r) { if (!r.tugasan) return; var bk = r.tugasan.jenis === 'buku'; b(bk ? 'Kutip buku' : 'Homework', r.tugasan.kelas_id, r.murid_id, r.tugasan.tarikh, r.tugasan.tajuk, bk ? ST_BUKU[statusBuku(r.siap, r.ket)].kata : (r.siap ? 'Siap' : 'Tidak siap'), ''); });
+      res[1].forEach(function (r) { if (!r.tugasan) return; var bk = r.tugasan.jenis === 'buku'; b(bk ? 'Kutip buku' : 'Homework', r.tugasan.kelas_id, r.murid_id, r.tugasan.tarikh, r.tugasan.tajuk, bk ? ST_BUKU[statusBuku(r.siap, r.ket)].kata : (r.siap ? 'Siap' : 'Tidak siap'), !bk && r.tugasan.tarikh_hantar ? 'Tarikh hantar ' + tarikhDMY(r.tugasan.tarikh_hantar) : ''); });
       res[2].forEach(function (r) { if (r.pbd_item) b('PBD', r.kelas_id, r.murid_id, '', r.pbd_item.tajuk, 'TP' + r.tp, ''); });
       res[3].forEach(function (r) { var p = r.penilaian; if (p) b(p.jenis === 'kuiz' ? 'Kuiz' : 'Peperiksaan', p.kelas_id, r.murid_id, p.tarikh, p.tajuk, nomb(r.markah) + '/' + nomb(p.markah_penuh), Math.round(r.markah / p.markah_penuh * 100) + '%'); });
       var csv = '﻿' + baris.map(function (r) { return r.map(sel).join(','); }).join('\r\n');
