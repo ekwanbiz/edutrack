@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '50';
+  var VERSI = '51';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -2257,7 +2257,7 @@
   function sheetGred() {
     var g = (S.gred || []).slice().sort(function (a, b) { return b.min - a.min; });
     var baris = '';
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 12; i++) {
       var x = g[i] || {};
       baris += '<div class="gred-row"><input class="input" name="g' + i + '" maxlength="4" placeholder="' + (i === 0 ? 'cth. A' : '') + '" value="' + esc(x.g || '') + '" aria-label="Gred ' + (i + 1) + '"><span class="sub">jika ≥</span><input class="input" name="m' + i + '" type="number" inputmode="numeric" min="0" max="100" placeholder="' + (i === 0 ? '80' : '') + '" value="' + (x.min != null ? x.min : '') + '" aria-label="Peratus minimum gred ' + (i + 1) + '"><span class="sub">%</span></div>';
     }
@@ -2267,9 +2267,11 @@
       { label: 'Gred huruf', tall: true });
   }
   async function simpanGred(form, kosong) {
-    var err = form.querySelector('[data-err]'), g = [];
+    // Versi 51: ralat juga dipapar sebagai toast — dahulu hanya teks merah di bawah 8 baris, mudah terlepas pandang.
+    var errEl = form.querySelector('[data-err]'), err = { set textContent(t) { errEl.textContent = t; toast(t); errEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, g = [];
+    errEl.textContent = '';
     if (!kosong) {
-      for (var i = 0; i < 8; i++) {
+      for (var i = 0; i < 12; i++) {
         var a = form['g' + i].value.trim(), m = form['m' + i].value.trim();
         if (!a && !m) continue;
         if (!a || m === '') { err.textContent = 'Baris ' + (i + 1) + ': isi kedua-dua gred dan peratus.'; return; }
