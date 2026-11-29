@@ -17,3 +17,10 @@ Ujian (DO block, dibatalkan dengan RAISE): 13/13 lulus.
 Migrasi: tugasan_tarikh_hantar (dengan kebenaran cikgu; 9 rekod sedia ada tidak diubah)
 - tugasan.tarikh_hantar date (boleh kosong) + check tarikh_hantar >= tarikh
 - ringkasan_tugasan: tambah lajur tarikh_hantar (fungsi dicipta semula; execute: authenticated, service_role)
+
+== Versi 39 (29 Nov 2026): jadual buku ==
+Migrasi: jadual_buku
+- buku (id, guru_id default auth.uid(), kelas_id -> kelas on delete cascade, nama 1-120, dicipta)
+- indeks unik (kelas_id, nama huruf kecil + ruang tunggal)
+- RLS buku_milik: guru sendiri + lulus; tambah hanya ke kelas sendiri; anon tiada akses
+Ujian (DO block, dibatalkan dengan RAISE): 7/7 lulus.

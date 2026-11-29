@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '38';
+  var VERSI = '39';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1219,8 +1219,14 @@
     var hash = location.hash, kt = kataTT(tab);
     var tabs = '<div class="seg"><button data-act="tt-tab" data-id="' + k.id + '" data-tab="kr" aria-pressed="' + (tab === 'kr') + '">Homework</button><button data-act="tt-tab" data-id="' + k.id + '" data-tab="buku" aria-pressed="' + (tab === 'buku') + '">Kutip buku</button></div>';
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'tasktrack', 'Buku') + tabs + '<p class="sub">Memuatkan…</p></div>';
-    var r = await sb.rpc('ringkasan_tugasan', { p_kelas: k.id, p_had: 100, p_jenis: tab });
+    var rr = await Promise.all([
+      sb.rpc('ringkasan_tugasan', { p_kelas: k.id, p_had: 100, p_jenis: tab }),
+      tab === 'buku' ? sb.from('buku').select('id,nama,dicipta').eq('kelas_id', k.id) : Promise.resolve({ data: [] })
+    ]);
+    var r = rr[0];
     var luar = !!(r.error && rangkaianGagal(r.error)), cKey = 'et_cache_ttl_' + uid() + '_' + k.id + '_' + tab;
+    var bukuJadual = rr[1].error ? bacaLS(cKey + '_b', []) : (rr[1].data || []);
+    if (tab === 'buku' && !rr[1].error) simpanLS(cKey + '_b', bukuJadual);
     if (r.error && !luar) throw r.error;
     if (location.hash !== hash) return;
     var bil = muridKelas(k.id).length, list = luar ? bacaLS(cKey, []) : (r.data || []);
@@ -1229,9 +1235,9 @@
       '<div data-outbox>' + htmlOutbox() + '</div>' +
       (luar ? '<div class="card luar-nota">Tiada internet. Senarai ini salinan terakhir dalam telefon; ' + (tab === 'buku' ? 'kutip buku' : 'homework') + ' baharu perlu internet.</div>' : '') +
       (tab === 'buku'
-        ? '<button class="btn block" data-act="tt-baru" data-id="' + k.id + '" data-jenis="buku">+ Buku baharu</button>'
+        ? '<button class="btn block" data-act="buku-tambah" data-id="' + k.id + '">+ Tambah buku</button>'
         : '<button class="btn block" data-act="tt-baru" data-id="' + k.id + '" data-jenis="kr">+ Homework baharu</button>') +
-      (tab === 'buku' ? senaraiBukuHtml(k, list) : list.length ? '<div class="card list-card">' + list.map(function (t) {
+      (tab === 'buku' ? senaraiBukuHtml(k, list, bukuJadual) : list.length ? '<div class="card list-card">' + list.map(function (t) {
         var info = t.ditanda ? t.siap + '/' + bil + ' ' + kt.ya.toLowerCase() : 'Belum ditanda';
         return '<a class="list-item" href="#/modul/tasktrack/' + k.id + '/' + t.id + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(t.tajuk) + '</b><span class="sub">' + esc(tab === 'buku' ? labelTarikh(t.tarikh, true) : labelBeriHantar(t)) + ' · ' + info + '</span></span>' +
           (t.tidak_siap ? '<span class="chip" style="background:#FFEDD5;color:#C2410C">' + t.tidak_siap + (tab === 'buku' ? ' tak hantar' : ' tak siap') + '</span>' : (t.ditanda ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)">' + I.check + '</span>' : '')) +
@@ -1256,12 +1262,25 @@
     });
     return urut.sort(function (a, b) { return a.akhir < b.akhir ? 1 : a.akhir > b.akhir ? -1 : a.nama.localeCompare(b.nama); });
   }
-  function senaraiBukuHtml(k, list) {
-    var buku = kumpulBuku(list);
-    if (!buku.length) return '<div class="card empty"><p class="sub">Belum ada buku. Tekan <b>+ Buku baharu</b>: taip nama buku sekali sahaja, kemudian kamera terus dibuka untuk scan. Kutipan seterusnya dibuat dari dalam buku itu.</p></div>';
+  // Versi 39: buku dari jadual `buku` (boleh tiada kutipan lagi) digabung dengan buku dari kutipan lama.
+  function gabungBuku(list, bukuJadual) {
+    var buku = kumpulBuku(list), ada = {};
+    buku.forEach(function (b) { ada[b.kunci] = b; });
+    (bukuJadual || []).forEach(function (x) {
+      var kk = kunciBuku(x.nama);
+      if (ada[kk]) { ada[kk].nama = x.nama.trim(); ada[kk].bukuId = x.id; return; }
+      ada[kk] = { kunci: kk, nama: x.nama.trim(), kutipan: [], akhir: null, bukuId: x.id, baru: String(x.dicipta || '').slice(0, 10) };
+      buku.push(ada[kk]);
+    });
+    return buku.sort(function (a, b) { var x = a.akhir || a.baru || '', y = b.akhir || b.baru || ''; return x < y ? 1 : x > y ? -1 : a.nama.localeCompare(b.nama); });
+  }
+  function senaraiBukuHtml(k, list, bukuJadual) {
+    var buku = gabungBuku(list, bukuJadual);
+    S.senaraiBuku = { kelasId: k.id, buku: buku };
+    if (!buku.length) return '<div class="card empty"><p class="sub">Belum ada buku. Tekan <b>+ Tambah buku</b> dan taip nama buku (cth. Math 1). Kemudian buka buku itu untuk mula kutip.</p></div>';
     return '<div class="card list-card">' + buku.map(function (b) {
       var akhir = b.kutipan.filter(function (t) { return t.tarikh === b.akhir; })[0] || {};
-      return '<a class="list-item" href="#/buku/' + k.id + '/' + encodeURIComponent(b.kunci) + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(b.nama) + '</b><span class="sub">' + b.kutipan.length + ' kutipan · terakhir ' + esc(labelTarikh(b.akhir, true)) + '</span></span>' +
+      return '<a class="list-item" href="#/buku/' + k.id + '/' + encodeURIComponent(b.kunci) + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(b.nama) + '</b><span class="sub">' + (b.kutipan.length ? b.kutipan.length + ' kutipan · terakhir ' + esc(labelTarikh(b.akhir, true)) : 'Belum ada kutipan') + '</span></span>' +
         (akhir.tidak_siap ? '<span class="chip" style="background:#FFEDD5;color:#C2410C">' + akhir.tidak_siap + ' tak hantar</span>' : '') +
         '<span class="muted">' + I.chev + '</span></a>';
     }).join('') + '</div>';
@@ -1288,14 +1307,27 @@
     paparan = paparan === 'jadual' ? 'jadual' : 'tarikh';
     var hash = location.hash, balik = '#/modul/tasktrack/' + k.id + '/buku';
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'tasktrack', 'Buku', balik) + '<p class="sub">Memuatkan…</p></div>';
-    var r1 = await sb.from('tugasan').select('id,tajuk,tarikh').eq('kelas_id', k.id).eq('jenis', 'buku').order('tarikh', { ascending: false }).limit(1000);
+    var rx = await Promise.all([
+      sb.from('tugasan').select('id,tajuk,tarikh').eq('kelas_id', k.id).eq('jenis', 'buku').order('tarikh', { ascending: false }).limit(1000),
+      sb.from('buku').select('id,nama').eq('kelas_id', k.id)
+    ]);
+    var r1 = rx[0].error ? rx[0] : rx[1];
     if (r1.error) {
       if (rangkaianGagal(r1.error)) { $app.innerHTML = '<div class="page">' + kepalaModul(k, 'tasktrack', 'Buku', balik) + '<div class="card luar-nota">Tiada internet. Halaman buku perlukan internet.</div></div>'; return; }
       throw r1.error;
     }
-    var kutipan = (r1.data || []).filter(function (t) { return kunciBuku(t.tajuk) === kunci; });
+    var kutipan = (rx[0].data || []).filter(function (t) { return kunciBuku(t.tajuk) === kunci; });
     if (location.hash !== hash) return;
-    if (!kutipan.length) { toast('Buku tidak dijumpai.'); return go(balik); }
+    var baris = (rx[1].data || []).filter(function (x) { return kunciBuku(x.nama) === kunci; })[0];
+    if (!kutipan.length && !baris) { toast('Buku tidak dijumpai.'); return go(balik); }
+    if (!kutipan.length) { // buku baharu: belum ada kutipan
+      S.buku = { kelasId: k.id, kunci: kunci, nama: baris.nama.trim(), kutipan: [], bukuId: baris.id };
+      $app.innerHTML = '<div class="page">' + kepalaModul(k, 'tasktrack', 'Buku', balik) +
+        '<div class="card between" style="padding:14px 16px"><div class="grow" style="min-width:0"><b style="display:block;font-size:17px">' + esc(S.buku.nama) + '</b><span class="sub">Belum ada kutipan</span></div><button class="icon-sm" data-act="buku-ubah" aria-label="Ubah nama atau padam buku">' + I.edit + '</button></div>' +
+        '<button class="btn block" data-act="buku-kutip">' + I.qr.replace(/width="34" height="34"/, 'width="22" height="22"') + ' Kutip buku ini</button>' +
+        '<div class="card empty"><p class="sub">Tekan <b>Kutip buku ini</b>, pilih tarikh, kemudian scan QR pada buku murid.</p></div></div>';
+      return;
+    }
     var ids = kutipan.map(function (t) { return t.id; }), st = [];
     for (var i = 0; i < ids.length; i += 100) { // berperingkat: had 1000 baris setiap panggilan
       for (var dari = 0; ; dari += 1000) {
@@ -1310,7 +1342,8 @@
     st.forEach(function (x) { (peta[x.tugasan_id] = peta[x.tugasan_id] || {})[x.murid_id] = statusBuku(x.siap, x.ket); });
     rekodLuar('status_tugasan', function (x) { return ids.indexOf(x.tugasan_id) >= 0; }).forEach(function (x) { (peta[x.tugasan_id] = peta[x.tugasan_id] || {})[x.murid_id] = statusBuku(x.siap, x.ket); });
     var nama = kutipan[kutipan.length - 1].tajuk.trim(), murid = muridKelas(k.id); // ejaan kutipan pertama
-    S.buku = { kelasId: k.id, kunci: kunci, nama: nama, kutipan: kutipan };
+    if (baris) nama = baris.nama.trim();
+    S.buku = { kelasId: k.id, kunci: kunci, nama: nama, kutipan: kutipan, bukuId: baris && baris.id };
 
     // Ringkasan buku: kadar hantar (lewat dikira hantar; dikecualikan tidak dikira) + murid paling kerap tak hantar
     var jum = { hantar: 0, lewat: 0, tak: 0, kecuali: 0 }, takMurid = {};
@@ -1330,9 +1363,9 @@
         var p = peta[t.id] || {}, c = { hantar: 0, lewat: 0, tak: 0, kecuali: 0 }, ada = 0;
         murid.forEach(function (m) { var v = p[m.id]; if (v) { c[v]++; ada++; } });
         var info = ada ? (c.hantar + c.lewat) + '/' + murid.length + ' hantar' + (c.lewat ? ' · ' + c.lewat + ' lewat' : '') + (c.kecuali ? ' · ' + c.kecuali + ' dikecualikan' : '') : 'Belum ditanda';
-        return '<a class="list-item" href="#/modul/tasktrack/' + k.id + '/' + t.id + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(labelTarikh(t.tarikh, true)) + '</b><span class="sub">' + info + '</span></span>' +
+        return '<div class="kutipan-baris"><a class="list-item" href="#/modul/tasktrack/' + k.id + '/' + t.id + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(labelTarikh(t.tarikh, true)) + '</b><span class="sub">' + info + '</span></span>' +
           (c.tak ? '<span class="chip" style="background:#FFEDD5;color:#C2410C">' + c.tak + ' tak hantar</span>' : ada ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)">' + I.check + '</span>' : '') +
-          '<span class="muted">' + I.chev + '</span></a>';
+          '</a><button class="icon-sm kutipan-menu" data-act="kutipan-menu" data-id="' + t.id + '" aria-label="Tukar tarikh atau padam kutipan ' + esc(labelTarikh(t.tarikh, true)) + '">⋯</button></div>';
       }).join('') + '</div>';
     } else {
       var lajur = kutipan.slice().reverse(); // lama -> baharu, kiri ke kanan
@@ -1350,6 +1383,60 @@
       '<div data-outbox>' + htmlOutbox() + '</div>' + ringkasan +
       '<button class="btn block" data-act="buku-kutip">' + I.qr.replace(/width="34" height="34"/, 'width="22" height="22"') + ' Kutip buku ini</button>' +
       seg + isi + '</div>';
+  }
+
+  function sheetKutipanMenu(id) {
+    var b = S.buku, t = b.kutipan.filter(function (x) { return x.id === id; })[0];
+    if (!t) return;
+    openSheet('<div class="between"><h2>' + esc(labelTarikh(t.tarikh, true)) + '</h2><button class="icon-sm" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
+      '<p class="sub" style="margin:0">Kutipan ' + esc(b.nama) + '</p>' +
+      '<form class="stack" style="gap:12px" data-form="kutipan-tarikh" data-id="' + id + '" novalidate>' +
+        '<label class="field"><span>Tukar tarikh kutipan</span><input class="input" name="tarikh" type="date" value="' + t.tarikh + '" max="' + hariIni() + '" required></label>' +
+        '<p class="error" data-err></p><button class="btn block" type="submit">Simpan tarikh</button></form>' +
+      '<div class="stack" style="gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">' +
+        '<button class="btn danger block" data-act="kutipan-padam" data-id="' + id + '">' + I.trash + ' Padam kutipan ini</button>' +
+        '<p class="sub" style="margin:0;text-align:center">Rekod hantar murid untuk tarikh ini sahaja akan dipadam.</p></div>', { label: 'Kutipan ' + labelTarikh(t.tarikh, true) });
+  }
+  async function simpanTarikhKutipan(form) {
+    var b = S.buku, id = form.dataset.id, tarikh = form.tarikh.value, err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
+    var t = b.kutipan.filter(function (x) { return x.id === id; })[0];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tarikh)) { err.textContent = 'Pilih tarikh.'; return; }
+    if (tarikh > hariIni()) { err.textContent = 'Tarikh tidak boleh selepas hari ini.'; return; }
+    if (!t || tarikh === t.tarikh) { closeSheet(); return; }
+    if (b.kutipan.some(function (x) { return x.id !== id && x.tarikh === tarikh; })) { err.textContent = 'Buku ini sudah ada kutipan pada tarikh itu.'; return; }
+    btn.disabled = true;
+    var r = await sb.from('tugasan').update({ tarikh: tarikh }).eq('id', id);
+    btn.disabled = false;
+    if (r.error) { err.textContent = errMsg(r.error); return; }
+    closeSheet(); tandaDisimpan(); route();
+  }
+  async function padamKutipan(id) {
+    var b = S.buku, t = b.kutipan.filter(function (x) { return x.id === id; })[0];
+    if (!t || !confirm('Padam kutipan ' + b.nama + ' pada ' + labelTarikh(t.tarikh, true) + '?\nRekod hantar murid untuk tarikh ini akan hilang dan tidak boleh dikembalikan.')) return;
+    var r = await sb.from('tugasan').delete().eq('id', id);
+    if (r.error) { toast(errMsg(r.error)); return; }
+    tulisOutbox(bacaOutbox().filter(function (x) { return !(x.t === 'status_tugasan' && x.r.tugasan_id === id); }));
+    if (b.kutipan.length === 1 && !b.bukuId) await sb.from('buku').insert({ kelas_id: b.kelasId, nama: b.nama }); // kekalkan buku dalam senarai
+    closeSheet(); toast('Kutipan dipadam.'); route();
+  }
+
+  function sheetTambahBuku(kelasId) {
+    openSheet('<h2>Tambah buku</h2><form class="stack" style="gap:14px" data-form="buku-tambah" data-kelas="' + kelasId + '" novalidate>' +
+      '<label class="field"><span>Nama buku</span><input class="input" name="nama" maxlength="120" placeholder="cth. Math 1" required></label>' +
+      '<p class="sub" style="margin:0">Buku ditambah ke senarai. Buka buku itu bila mahu kutip.</p>' +
+      '<p class="error" data-err></p><button class="btn block" type="submit">Tambah</button></form>', { label: 'Tambah buku', focus: 'input[name=nama]' });
+  }
+  async function simpanTambahBuku(form) {
+    var kelasId = form.dataset.kelas, nama = form.nama.value.trim().replace(/\s+/g, ' '), err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
+    if (!nama) { err.textContent = 'Taip nama buku.'; return; }
+    var kk = kunciBuku(nama), sedia = ((S.senaraiBuku && S.senaraiBuku.kelasId === kelasId && S.senaraiBuku.buku) || []).filter(function (b) { return b.kunci === kk; })[0];
+    if (sedia && sedia.bukuId) { closeSheet(); toast('Buku "' + sedia.nama + '" sudah ada.'); return go('#/buku/' + kelasId + '/' + encodeURIComponent(kk)); }
+    btn.disabled = true;
+    var r = await sb.from('buku').insert({ kelas_id: kelasId, nama: sedia ? sedia.nama : nama });
+    btn.disabled = false;
+    if (r.error && r.error.code !== '23505') { err.textContent = errMsg(r.error); return; } // 23505 = nama sama sudah ada
+    closeSheet(); tandaDisimpan();
+    go('#/buku/' + kelasId + '/' + encodeURIComponent(kk));
   }
 
   function sheetKutipBuku() {
@@ -1377,17 +1464,18 @@
     var b = S.buku;
     openSheet('<h2>Ubah buku</h2><form class="stack" style="gap:14px" data-form="buku-nama" novalidate>' +
       '<label class="field"><span>Nama buku</span><input class="input" name="nama" maxlength="120" value="' + esc(b.nama) + '" required></label>' +
-      '<p class="sub" style="margin:0">Nama ditukar untuk semua ' + b.kutipan.length + ' kutipan buku ini.</p>' +
+      (b.kutipan.length ? '<p class="sub" style="margin:0">Nama ditukar untuk semua ' + b.kutipan.length + ' kutipan buku ini.</p>' : '') +
       '<p class="error" data-err></p><button class="btn block" type="submit">Simpan nama</button></form>' +
       // Versi 38: padam buku (semua kutipannya). Diletak dalam sheet ✏️ supaya senarai tidak semak & tidak tersalah tekan.
       '<div class="stack" style="gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">' +
         '<button class="btn danger block" data-act="buku-padam">' + I.trash + ' Padam buku ini</button>' +
-        '<p class="sub" style="margin:0;text-align:center">Semua ' + b.kutipan.length + ' kutipan dan rekod hantar murid untuk buku ini akan dipadam.</p>' +
+        '<p class="sub" style="margin:0;text-align:center">' + (b.kutipan.length ? 'Semua ' + b.kutipan.length + ' kutipan dan rekod hantar murid untuk buku ini akan dipadam.' : 'Buku ini belum ada kutipan.') + '</p>' +
       '</div>', { label: 'Ubah buku' });
   }
   async function padamBuku() {
     var b = S.buku, ids = b.kutipan.map(function (t) { return t.id; });
-    if (!confirm('Padam buku "' + b.nama + '"?\n' + ids.length + ' kutipan dan semua rekod Hantar / Lewat / Tidak hantar murid untuk buku ini akan hilang dan tidak boleh dikembalikan.')) return;
+    if (!confirm('Padam buku "' + b.nama + '"?' + (ids.length ? '\n' + ids.length + ' kutipan dan semua rekod Hantar / Lewat / Tidak hantar murid untuk buku ini akan hilang dan tidak boleh dikembalikan.' : ''))) return;
+    if (b.bukuId) { var rb = await sb.from('buku').delete().eq('id', b.bukuId); if (rb.error) { toast(errMsg(rb.error)); return; } }
     for (var i = 0; i < ids.length; i += 100) {
       var r = await sb.from('tugasan').delete().in('id', ids.slice(i, i + 100));
       if (r.error) { toast(errMsg(r.error)); return; }
@@ -1401,7 +1489,11 @@
     var b = S.buku, nama = form.nama.value.trim().replace(/\s+/g, ' '), err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
     if (!nama) { err.textContent = 'Nama tidak boleh kosong.'; return; }
     btn.disabled = true;
-    var r = await sb.from('tugasan').update({ tajuk: nama }).in('id', b.kutipan.map(function (t) { return t.id; }));
+    if (b.bukuId) {
+      var rb = await sb.from('buku').update({ nama: nama }).eq('id', b.bukuId);
+      if (rb.error) { btn.disabled = false; err.textContent = rb.error.code === '23505' ? 'Nama ini sudah digunakan untuk buku lain.' : errMsg(rb.error); return; }
+    }
+    var r = b.kutipan.length ? await sb.from('tugasan').update({ tajuk: nama }).in('id', b.kutipan.map(function (t) { return t.id; })) : { error: null };
     btn.disabled = false;
     if (r.error) { err.textContent = errMsg(r.error); return; }
     closeSheet(); tandaDisimpan();
@@ -1497,7 +1589,13 @@
     }
     if (tugasan.kelas_id !== kelasId) return false;
     rekodLuar('status_tugasan', function (r) { return r.tugasan_id === tugasanId; }).forEach(function (r) { rows[r.murid_id] = r.siap; if (r.ket) ket[r.murid_id] = r.ket; else delete ket[r.murid_id]; });
-    S.tt = { kelasId: kelasId, tugasan: tugasan, rows: rows, ket: ket, luar: luar };
+    // Versi 39: kutip buku → murid yang tidak hadir pada tarikh kutipan (rekod Kehadiran kelas itu)
+    var takHadir = {};
+    if (tugasan.jenis === 'buku' && !luar) {
+      var rk = await sb.from('kehadiran').select('murid_id,sebab').eq('kelas_id', kelasId).eq('tarikh', tugasan.tarikh).eq('hadir', false);
+      if (!rk.error) (rk.data || []).forEach(function (x) { takHadir[x.murid_id] = x.sebab || ''; });
+    }
+    S.tt = { kelasId: kelasId, tugasan: tugasan, rows: rows, ket: ket, luar: luar, takHadir: takHadir };
     return true;
   }
 
@@ -1536,6 +1634,7 @@
             (tt.tugasan.jenis === 'buku' ? '<button class="btn secondary" data-act="tt-kutip">' + I.qr.replace(/width="34" height="34"/, 'width="22" height="22"') + ' Scan kutip buku</button>' : '') +
           '</div>' +
           '<p class="sub" style="margin:0">' + (c.mula ? 'Tekan nama murid untuk tukar <b>' + kt.ya + ' / ' + kt.tak + '</b>.' + (bk ? ' Tekan lama untuk <b>Lewat</b> atau <b>Dikecualikan</b>.' : '') : (tt.tugasan.jenis === 'buku' ? 'Tekan <b>Scan kutip buku</b> untuk scan buku yang dihantar, atau <b>Semua hantar</b> lalu tekan nama yang tidak hantar.' : 'Tekan <b>Semua siap</b>, kemudian tekan nama murid yang tidak siap.')) + '</p>' +
+          (bk && tt.takHadir && Object.keys(tt.takHadir).length ? '<p class="sub" style="margin:0">' + Object.keys(tt.takHadir).length + ' murid tidak hadir pada tarikh ini (ikut Kehadiran). Jika buku mereka tidak di-scan, mereka ditanda <b>Dikecualikan</b> bila Selesai. Tekan nama untuk tukar ke <b>Hantar</b> (cth. kawan tolong hantar).</p>' : '') +
           '<div class="ax-grid' + (c.mula ? '' : ' belum') + '" data-tt-grid>' + gridTugasan(c.murid) + '</div>'
         : '<div class="card empty"><p class="sub">Belum ada murid dalam kelas ini.</p><a class="btn" href="#/urus/kelas/' + k.id + '">Tambah murid</a></div>') +
     '</div>';
@@ -1549,7 +1648,8 @@
       var label = lain ? ST_BUKU[stb].simbol + ' ' + ST_BUKU[stb].kata : off ? '✗ ' + kt.tak : on ? '✓ ' + kt.ya : '';
       return '<button class="ax-kad' + (stb === 'kecuali' ? ' kecuali' : off ? ' off' : on ? ' on' : '') + (stb === 'lewat' ? ' lewat' : '') + '" data-tt-murid="' + m.id + '" aria-label="' + esc(m.nama) + ', ' + (label ? label.slice(2).toLowerCase() : 'belum ditanda') + '">' +
         '<span class="ax-nama"><i class="ax-no">' + (m.no || i + 1) + '</i><wbr>' + esc(namaGrid(m.nama)) + '</span>' +
-        '<span class="ax-st">' + label + '</span></button>';
+        '<span class="ax-st">' + label + '</span>' +
+        (tt.takHadir && m.id in tt.takHadir ? '<span class="ax-hadir">Tak hadir' + (tt.takHadir[m.id] ? ' · ' + esc(tt.takHadir[m.id]) : '') + '</span>' : '') + '</button>';
     }).join('');
   }
 
@@ -1663,13 +1763,16 @@
     var baki = murid.filter(function (m) { return tt.rows[m.id] === undefined; });
     hentiScanner();
     if (baki.length) {
-      var r = await simpanRekod('status_tugasan', baki.map(function (m) { return { tugasan_id: tt.tugasan.id, murid_id: m.id, siap: false, ket: null }; }));
+      // Murid tidak hadir hari itu (Kehadiran) → Dikecualikan, bukan Tidak hantar (pilihan cikgu, versi 39)
+      var th = tt.takHadir || {};
+      var r = await simpanRekod('status_tugasan', baki.map(function (m) { return { tugasan_id: tt.tugasan.id, murid_id: m.id, siap: false, ket: m.id in th ? 'kecuali' : null }; }));
       maklumLuarTalian(r);
       if (r.error) { toast('Tidak disimpan: ' + errMsg(r.error)); return go('#/modul/tasktrack/' + tt.kelasId + '/' + tt.tugasan.id); }
-      baki.forEach(function (m) { tt.rows[m.id] = false; });
+      baki.forEach(function (m) { tt.rows[m.id] = false; if (m.id in th) tt.ket[m.id] = 'kecuali'; });
     }
-    var tak = murid.filter(function (m) { return tt.rows[m.id] === false; }).length;
-    toast(tak ? tak + ' murid tidak hantar.' : 'Semua buku dihantar!');
+    var tak = murid.filter(function (m) { return tt.rows[m.id] === false && tt.ket[m.id] !== 'kecuali'; }).length;
+    var kec = murid.filter(function (m) { return tt.rows[m.id] === false && tt.ket[m.id] === 'kecuali'; }).length;
+    toast((tak ? tak + ' murid tidak hantar.' : 'Semua buku dihantar!') + (kec ? ' ' + kec + ' dikecualikan (tak hadir).' : ''));
     go('#/modul/tasktrack/' + tt.kelasId + '/' + tt.tugasan.id);
   }
 
@@ -3080,6 +3183,9 @@
     'buku-kutip': function () { sheetKutipBuku(); },
     'buku-ubah': function () { sheetUbahBuku(); },
     'buku-padam': function () { padamBuku(); },
+    'buku-tambah': function (el) { sheetTambahBuku(el.dataset.id); },
+    'kutipan-menu': function (el) { sheetKutipanMenu(el.dataset.id); },
+    'kutipan-padam': function (el) { padamKutipan(el.dataset.id); },
     'buku-paparan': function (el) { location.replace('#/buku/' + S.buku.kelasId + '/' + encodeURIComponent(S.buku.kunci) + (el.dataset.v === 'jadual' ? '/jadual' : '')); },
     'buku-st': function (el) { var w = ST_BUKU[el.dataset.st]; closeSheet(); simpanStatus([[el.dataset.id, w.siap, w.ket]]); },
     'tt-semua': function () { var tt = S.tt; simpanStatus(muridKelas(tt.kelasId).filter(function (m) { return tt.rows[m.id] === undefined; }).map(function (m) { return [m.id, true]; })); },
@@ -3177,6 +3283,8 @@
     'catatan': simpanCatatan,
     'kutip-buku': simpanKutipBuku,
     'buku-nama': simpanNamaBuku,
+    'buku-tambah': simpanTambahBuku,
+    'kutipan-tarikh': simpanTarikhKutipan,
     'tangani': simpanTangani,
     'pbd-tulis': simpanBab,
     'gred': function (form) { return simpanGred(form, false); },

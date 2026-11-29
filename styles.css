@@ -449,3 +449,9 @@ input[type="date"].input { min-height: 48px; }
 .google-btn { background: var(--card); color: var(--text); border: 1.5px solid var(--line); box-shadow: var(--shadow); gap: 10px; }
 .atau { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .atau::before, .atau::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+/* ---------- Versi 39: kutip buku ---------- */
+.kutipan-baris { display: flex; align-items: center; }
+.kutipan-baris .list-item { flex: 1; min-width: 0; padding-right: 6px; }
+.kutipan-menu { margin-right: 8px; font-size: 22px; font-weight: 800; line-height: 1; color: var(--sub); flex-shrink: 0; }
+.ax-kad .ax-hadir { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #E0E7FF; color: #3730A3; }
+[data-mode="dark"] .ax-kad .ax-hadir { background: #312E81; color: #C7D2FE; }
