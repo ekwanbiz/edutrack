@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '31';
+  var VERSI = '32';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -597,7 +597,6 @@
       '<label class="search">' + I.search + '<span class="sr">Cari murid atau kelas</span><input type="search" data-input="cari" placeholder="Cari murid atau kelas" value="' + esc(S.q) + '" autocomplete="off"></label>' +
       '<div class="between"><span class="sub">' + S.kelas.length + ' kelas · ' + muridAktif().length + ' murid</span>' + savedChip() + '</div>' +
       '<div class="stack" data-home-list>' + homeList() + '</div>' +
-      '<div class="scan-wrap"><button class="scan-btn" data-act="scan">' + I.qr + 'Scan profil murid</button></div>' +
     '</div>';
   }
 
@@ -654,12 +653,82 @@
     openSheet('<h2>Tambah kelas</h2>' +
       '<form class="stack" style="gap:14px" data-form="kelas-baru" novalidate>' +
         '<label class="field"><span>Nama kelas</span><input class="input" name="nama" placeholder="4 Bestari" required></label>' +
-        '<label class="field"><span>Subjek</span><input class="input" name="subjek" placeholder="Matematik"></label>' +
+        pilihSubjek('') +
         '<div class="field"><span>Warna</span><div class="swatches">' + swatches(S.kelas.length % WARNA.length) + '</div><input type="hidden" name="warna" value="' + (S.kelas.length % WARNA.length) + '"></div>' +
         '<p class="error" data-err></p>' +
         '<button class="btn block" type="submit">Tambah kelas</button>' +
       '</form>', { label: 'Tambah kelas', focus: 'input[name=nama]' });
   }
+  /* ---------- Pilih subjek (versi 32): senarai + kotak carian ----------
+     Subjek dipilih (bukan ditaip) supaya ejaan sama di semua kelas — senarai Bab PBD dikongsi ikut nama subjek.
+     Subjek yang guru sudah guna dipapar dahulu; jika tiada dalam senarai, guru boleh "Guna" apa yang ditaip. */
+  var SUBJEK_KSSM = ['Asas Sains Komputer', 'Bahasa Arab', 'Bahasa Cina', 'Bahasa Iban', 'Bahasa Inggeris', 'Bahasa Kadazandusun',
+    'Bahasa Melayu', 'Bahasa Punjabi', 'Bahasa Semai', 'Bahasa Tamil', 'Biologi', 'Ekonomi', 'Fizik', 'Geografi',
+    'Grafik Komunikasi Teknikal', 'Kesusasteraan Cina', 'Kesusasteraan Melayu Komunikatif', 'Kesusasteraan Tamil', 'Kimia',
+    'Literature in English', 'Lukisan Kejuruteraan', 'Matematik', 'Matematik Tambahan', 'Pendidikan Al-Quran dan As-Sunnah',
+    'Pendidikan Islam', 'Pendidikan Jasmani', 'Pendidikan Jasmani dan Kesihatan', 'Pendidikan Kesihatan', 'Pendidikan Moral',
+    'Pendidikan Muzik', 'Pendidikan Seni Visual', 'Pendidikan Syariah Islamiah', 'Perniagaan', 'Pertanian',
+    'Prinsip Perakaunan', 'Reka Bentuk dan Teknologi', 'Reka Cipta', 'Sains', 'Sains Komputer', 'Sains Rumah Tangga',
+    'Sains Sukan', 'Sains Tambahan', 'Sejarah', 'Tasawwur Islam', 'Teknologi Maklumat dan Komunikasi'];
+  function kunciSubjek(x) { return String(x || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function subjekSaya() {
+    var lihat = {}, out = [];
+    S.kelas.forEach(function (k) { var n = String(k.subjek || '').trim(); if (n && !lihat[kunciSubjek(n)]) { lihat[kunciSubjek(n)] = 1; out.push(n); } });
+    return out.sort(function (a, b) { return a.localeCompare(b, 'ms', { sensitivity: 'base' }); });
+  }
+  function pilihSubjek(nilai) {
+    return '<div class="field" data-subjek-pilih><span>Subjek</span>' +
+      '<input type="hidden" name="subjek" value="' + esc(nilai) + '">' +
+      '<button type="button" class="input subjek-btn" data-act="subjek-buka" aria-expanded="false" aria-haspopup="listbox">' +
+        '<span class="grow" data-subjek-label>' + (nilai ? esc(nilai) : '<span class="muted">Pilih subjek</span>') + '</span>' +
+        '<span class="subjek-panah">' + I.chev + '</span></button>' +
+      '<div class="subjek-panel" hidden>' +
+        '<div class="search subjek-cari">' + I.search + '<input type="search" data-subjek-cari placeholder="Cari subjek" autocomplete="off" aria-label="Cari subjek" enterkeyhint="done"></div>' +
+        '<div class="subjek-senarai" role="listbox" data-subjek-senarai></div>' +
+      '</div></div>';
+  }
+  function senaraiSubjek(box) {
+    var q = kunciSubjek(box.querySelector('[data-subjek-cari]').value), kini = kunciSubjek(box.querySelector('input[name=subjek]').value);
+    var saya = subjekSaya(), kSaya = saya.map(kunciSubjek);
+    var lain = SUBJEK_KSSM.filter(function (x) { return kSaya.indexOf(kunciSubjek(x)) < 0; });
+    var cocok = function (x) { return !q || kunciSubjek(x).indexOf(q) >= 0; };
+    var baris = function (x) {
+      var on = kunciSubjek(x) === kini;
+      return '<button type="button" class="subjek-item" role="option" aria-selected="' + on + '" data-subjek="' + esc(x) + '">' + esc(x) + (on ? I.check : '') + '</button>';
+    };
+    var a = saya.filter(cocok), b = lain.filter(cocok), html = '';
+    var tepat = q && saya.concat(SUBJEK_KSSM).some(function (x) { return kunciSubjek(x) === q; });
+    var taip = box.querySelector('[data-subjek-cari]').value.trim().replace(/\s+/g, ' ');
+    if (a.length) html += '<div class="subjek-tajuk">Subjek anda</div>' + a.map(baris).join('');
+    if (b.length) html += (a.length ? '<div class="subjek-tajuk">Subjek KSSM</div>' : '') + b.map(baris).join('');
+    // Tiada dalam senarai → guru boleh guna apa yang ditaip (di bawah sekali supaya padanan senarai dipilih dahulu)
+    if (q && !tepat) html += '<button type="button" class="subjek-item subjek-guna" data-subjek="' + esc(taip) + '">+ Guna "' + esc(taip) + '"</button>';
+    if (!a.length && !b.length && !q) html += '<p class="sub" style="padding:8px 4px;margin:0">Tiada subjek.</p>';
+    box.querySelector('[data-subjek-senarai]').innerHTML = html;
+  }
+  function tutupSubjek(box) {
+    box.querySelector('.subjek-panel').hidden = true;
+    box.querySelector('[data-act=subjek-buka]').setAttribute('aria-expanded', 'false');
+  }
+  function setSubjek(box, nilai) {
+    box.querySelector('input[name=subjek]').value = nilai;
+    box.querySelector('[data-subjek-label]').innerHTML = nilai ? esc(nilai) : '<span class="muted">Pilih subjek</span>';
+    tutupSubjek(box);
+  }
+  document.addEventListener('click', function (e) {
+    var it = e.target.closest('[data-subjek]');
+    if (it) { setSubjek(it.closest('[data-subjek-pilih]'), it.dataset.subjek); return; }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.matches('[data-subjek-cari]')) senaraiSubjek(e.target.closest('[data-subjek-pilih]'));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target.matches('[data-subjek-cari]')) return;
+    e.preventDefault(); // jangan hantar borang; pilih baris pertama
+    var box = e.target.closest('[data-subjek-pilih]'), first = box.querySelector('[data-subjek]');
+    if (first) setSubjek(box, first.dataset.subjek);
+  });
+
   function swatches(sel) {
     return WARNA.map(function (w, i) { return '<button type="button" class="swatch" data-act="pilih-warna" data-warna="' + i + '" aria-pressed="' + (i === sel) + '" aria-label="Warna ' + (i + 1) + '" style="background:' + w.g + '"></button>'; }).join('');
   }
@@ -2301,7 +2370,7 @@
       '<span class="section-title">Maklumat kelas</span>' +
       '<form class="card stack" style="padding:16px;gap:12px" data-form="kelas-edit" data-id="' + k.id + '" novalidate>' +
         '<label class="field"><span>Nama kelas</span><input class="input" name="nama" value="' + esc(k.nama) + '" required></label>' +
-        '<label class="field"><span>Subjek</span><input class="input" name="subjek" value="' + esc(k.subjek) + '"></label>' +
+        pilihSubjek(k.subjek || '') +
         '<div class="field"><span>Warna</span><div class="swatches">' + swatches(k.warna) + '</div><input type="hidden" name="warna" value="' + k.warna + '"></div>' +
         '<p class="error" data-err></p><button class="btn" type="submit">Simpan</button>' +
       '</form>' +
@@ -2788,6 +2857,14 @@
 
   /* ---------- Tindakan (klik) ---------- */
   var ACT = {
+    'subjek-buka': function (el) {
+      var box = el.closest('[data-subjek-pilih]'), panel = box.querySelector('.subjek-panel');
+      if (!panel.hidden) { tutupSubjek(box); return; }
+      panel.hidden = false; el.setAttribute('aria-expanded', 'true');
+      var cari = box.querySelector('[data-subjek-cari]'); cari.value = '';
+      senaraiSubjek(box);
+      setTimeout(function () { cari.focus(); }, 30);
+    },
     'reload': function () { S.loaded = false; route(); },
     'auth-tab': function (el) { S.authTab = el.dataset.tab; renderAuth(); },
     'ke-masuk': function () { S.authTab = 'masuk'; renderAuth(); },

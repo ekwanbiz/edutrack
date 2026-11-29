@@ -1,10 +1,10 @@
 // Service worker EduTrack: simpan fail app supaya boleh dibuka tanpa internet.
-const CACHE = 'edutrack-v31'; // sama dengan VERSI dalam app.js dan version.json
+const CACHE = 'edutrack-v32'; // sama dengan VERSI dalam app.js dan version.json
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=31',
-  './app.js?v=31',
+  './styles.css?v=32',
+  './app.js?v=32',
   './config.js',
   './vendor/supabase.js',
   './vendor/qrcode.js',

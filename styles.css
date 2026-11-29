@@ -425,3 +425,18 @@ input[type="date"].input { min-height: 48px; }
 .ax-kad .ax-nama .ax-no { font-size: 10.5px; margin-right: 3px; }
 .ax-kad.on.lewat { background: #FEF9C3; border-color: #FACC15; }
 [data-mode="dark"] .ax-kad.on.lewat { background: #422006; border-color: #FACC15; }
+/* ---------- Versi 32: pilih subjek (senarai + carian) ---------- */
+.subjek-btn { display: flex; align-items: center; gap: 8px; text-align: left; color: var(--text); font-weight: 600; cursor: pointer; }
+.subjek-btn .muted { color: var(--muted); font-weight: 500; }
+.subjek-panah { display: flex; color: var(--sub); transform: rotate(90deg); transition: transform .15s; }
+.subjek-btn[aria-expanded="true"] { border-color: var(--acc); }
+.subjek-btn[aria-expanded="true"] .subjek-panah { transform: rotate(-90deg); }
+.subjek-panel { border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); padding: 8px; margin-top: 6px; }
+.subjek-panel[hidden] { display: none; }
+.subjek-cari { box-shadow: none; background: var(--bg); height: 44px; border-radius: 12px; }
+.subjek-senarai { max-height: 240px; overflow-y: auto; margin-top: 6px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.subjek-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px; border: none; border-radius: 10px; background: transparent; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; }
+.subjek-item[aria-selected="true"] { background: var(--tint-now); color: var(--acc); }
+.subjek-item svg { flex-shrink: 0; }
+.subjek-guna { color: var(--acc); font-weight: 800; }
+.subjek-tajuk { font-size: 12px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--sub); padding: 8px 10px 4px; }
