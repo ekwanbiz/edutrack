@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '33';
+  var VERSI = '34';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -2438,7 +2438,7 @@
         (murid.length ? '<a class="btn ghost" href="#/cetak/' + k.id + '">Cetak sticker QR</a>' : '') + '</div>' +
       (murid.length ? '<div class="card list-card">' + murid.map(function (m, i) {
         return '<div class="list-item" data-murid-row="' + m.id + '"><span style="width:24px;font-size:12px;font-weight:700;color:var(--muted)">' + (m.no || i + 1) + '</span><span class="grow" style="font-weight:600">' + esc(m.nama) + '</span>' +
-          '<button class="icon-sm" data-act="edit-murid" data-id="' + m.id + '" aria-label="Ubah nama ' + esc(m.nama) + '">' + I.edit + '</button>' +
+          '<button class="icon-sm" data-act="edit-murid" data-id="' + m.id + '" aria-label="Ubah nama / QR ' + esc(m.nama) + '">' + I.edit + '</button>' +
           '<button class="icon-sm" data-act="buang-murid" data-id="' + m.id + '" data-kelas="' + k.id + '" aria-label="Buang ' + esc(m.nama) + ' dari kelas">' + I.trash + '</button></div>';
       }).join('') + '</div>' : '<p class="sub">Belum ada murid dalam kelas ini.</p>') +
 
@@ -2493,7 +2493,14 @@
   function editMurid(id) {
     var m = S.murid.filter(function (x) { return x.id === id; })[0];
     if (!m) return;
-    openSheet('<h2>Ubah nama murid</h2><form class="stack" style="gap:14px" data-form="murid-edit" data-id="' + id + '" novalidate><label class="field"><span>Nama</span><input class="input" name="nama" value="' + esc(m.nama) + '" required></label><p class="error" data-err></p><button class="btn block" type="submit">Simpan</button></form>', { label: 'Ubah nama murid', focus: 'input[name=nama]' });
+    // Versi 34: QR murid & Jana QR baharu dipindah dari profil Murid ke sini (Setting kelas → ✏️).
+    openSheet('<h2>Ubah murid</h2><form class="stack" style="gap:14px" data-form="murid-edit" data-id="' + id + '" novalidate><label class="field"><span>Nama</span><input class="input" name="nama" value="' + esc(m.nama) + '" required></label><p class="error" data-err></p><button class="btn block" type="submit">Simpan nama</button></form>' +
+      '<div class="stack" style="gap:10px;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">' +
+        '<span class="section-title" style="align-self:flex-start">QR murid</span>' +
+        '<div class="qr-box" role="img" aria-label="Kod QR ' + esc(m.nama) + '">' + qrSvg(qrUrl(m.qr_token)) + '</div>' +
+        '<p class="sub" style="margin:0;text-align:center">QR ini hanya mengandungi kod rawak. Orang lain yang scan tidak akan nampak apa-apa.</p>' +
+        '<button class="btn danger block" data-act="jana-qr" data-id="' + m.id + '">Jana QR baharu (sticker hilang)</button>' +
+      '</div>', { label: 'Ubah murid' });
   }
 
   async function buangMurid(muridId, kelasId) {
@@ -2647,12 +2654,6 @@
         '<div class="list-item" style="align-items:flex-start">' + logo('assessment', 36) + '<span class="grow" data-prof-as><b style="display:block">Penilaian</b><span class="sub">Memuatkan…</span></span></div>' +
       '</div>' +
       (links.length ? '<button class="btn secondary block" data-act="kongsi-murid" data-id="' + m.id + '">' + I.share + ' Kongsi ringkasan kepada ibu bapa</button>' : '') +
-      '<span class="section-title">QR murid</span>' +
-      '<div class="card stack" style="padding:16px;align-items:center;gap:12px">' +
-        '<div class="qr-box" role="img" aria-label="Kod QR ' + esc(m.nama) + '">' + qrSvg(qrUrl(m.qr_token)) + '</div>' +
-        '<p class="sub" style="margin:0;text-align:center">QR ini hanya mengandungi kod rawak. Orang lain yang scan tidak akan nampak apa-apa.</p>' +
-        '<button class="btn danger block" data-act="jana-qr" data-id="' + m.id + '">Jana QR baharu (sticker hilang)</button>' +
-      '</div>' +
     '</div>';
     muatHadirMurid(m.id, links);
     muatKrMurid(m.id, links);
@@ -2904,7 +2905,7 @@
     if (r.error) { toast(errMsg(r.error)); return; }
     await loadData(true);
     toast('QR baharu dijana. Cetak semula sticker murid ini.');
-    renderMurid(id);
+    editMurid(id); // papar QR baharu dalam sheet yang sama
   }
 
   /* ---------- Tindakan (klik) ---------- */
