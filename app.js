@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '90';
+  var VERSI = '91';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1137,7 +1137,8 @@
     var lepas = flat.filter(function (f, i) { return i > idxAkhir && !g.diajar[f.s.id]; })[0] || flat.filter(function (f) { return !g.diajar[f.s.id]; })[0];
     aj.bukaBab = aj.bukaBab || {};
     var terbuka = function (bb) { return aj.bukaBab[bb.id] !== undefined ? aj.bukaBab[bb.id] : !!(lepas && lepas.b.id === bb.id); };
-    var seterusnya = !flat.length ? '' : lepas
+    // Versi 91 (permintaan cikgu): kad "Seterusnya" disembunyikan (Bab semasa masih terbuka sendiri).
+    var seterusnya = true || !flat.length ? '' : lepas
       ? '<div class="card aj-next"><span class="aj-next-label">Seterusnya</span><b>' + esc(lepas.s.tajuk) + '</b><span class="sub">' + esc(lepas.b.tajuk) + '</span>' +
           '<button class="btn block" data-act="aj-tanda" data-id="' + lepas.s.id + '">' + I.check + ' Tanda diajar hari ini</button></div>'
       : '<div class="card aj-next siap"><b>✓ Semua subtopik sudah diajar</b><span class="sub">Tahniah! Silibus untuk kelas ini selesai.</span></div>';
