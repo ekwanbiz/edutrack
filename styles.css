@@ -495,3 +495,7 @@ input[type="date"].input { min-height: 48px; }
 .bm-baris b { display: block; font-size: 15px; }
 .bm-baris .sub { display: block; font-size: 13px; }
 .bm-btn { min-height: 44px; padding: 0 14px; flex-shrink: 0; font-size: 14px; }
+.hm-bulan { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 10px; }
+.hm-baris { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 14px; font-weight: 600; }
+.hm-sebab { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--text); }
+.hm-sebab.kosong { color: var(--muted); font-weight: 600; background: transparent; }

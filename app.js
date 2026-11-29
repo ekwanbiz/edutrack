@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '58';
+  var VERSI = '59';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -477,6 +477,7 @@
       if (h[0] === 'scan') return renderScan();
       if (h[0] === 'm' && h[1]) return bukaToken(h[1]);
       if (h[0] === 'murid' && h[1] && h[2] === 'buku') return renderBukuMurid(h[1]);
+      if (h[0] === 'murid' && h[1] && h[2] === 'hadir') return renderHadirMurid(h[1]);
       if (h[0] === 'murid' && h[1]) return renderMurid(h[1]);
       return renderHome();
     } catch (e) {
@@ -3108,7 +3109,8 @@
       // Kod kad (muatTindakan / lukisTindakan) dikekalkan supaya mudah dipulihkan jika cikgu mahu semula.
       '<span class="section-title">Rekod</span>' +
       '<div class="card list-card">' +
-        '<div class="list-item" style="align-items:flex-start">' + logo('attendx', 36) + '<span class="grow" data-prof-hadir><b style="display:block">Kehadiran</b><span class="sub">Memuatkan…</span></span></div>' +
+        // Versi 59: kotak Kehadiran boleh ditekan → halaman semua rekod kehadiran murid + sebab.
+        '<a class="list-item" style="align-items:flex-start;color:inherit;text-decoration:none" href="#/murid/' + m.id + '/hadir">' + logo('attendx', 36) + '<span class="grow" data-prof-hadir><b style="display:block">Kehadiran</b><span class="sub">Memuatkan…</span></span><span class="muted" style="align-self:center">' + I.chev + '</span></a>' +
         // Versi 55 (permintaan cikgu): kotak Buku boleh ditekan → halaman homework/buku yang BELUM selesai untuk murid ini.
         '<a class="list-item" style="align-items:flex-start;color:inherit;text-decoration:none" href="#/murid/' + m.id + '/buku">' + logo('tasktrack', 36) + '<span class="grow" data-prof-kr><b style="display:block">Buku</b><span class="sub">Memuatkan…</span></span><span class="muted" style="align-self:center">' + I.chev + '</span></a>' +
         '<div class="list-item" style="align-items:flex-start">' + logo('assessment', 36) + '<span class="grow" data-prof-as><b style="display:block">Penilaian</b><span class="sub">Memuatkan…</span></span></div>' +
@@ -3125,6 +3127,36 @@
     muatKrMurid(m.id, links);
     muatAsMurid(m.id);
     muatCatatan(m.id);
+  }
+
+  /* ---------- Kehadiran murid (versi 59): semua tarikh tidak hadir + sebab, ikut kelas & bulan ----------
+     Dibuka dari profil Murid → Rekod → Kehadiran. Baca sahaja; untuk ubah rekod guna modul Kehadiran. */
+  async function renderHadirMurid(muridId) {
+    var m = S.murid.filter(function (x) { return x.id === muridId; })[0];
+    if (!m) return go('#/');
+    var kepala = '<div class="row"><button class="icon-btn" data-act="back" aria-label="Kembali">' + I.back + '</button><div class="row" style="gap:10px;min-width:0">' + logo('attendx', 40) + '<div style="min-width:0"><h2>Kehadiran</h2><span class="sub">' + esc(m.nama) + '</span></div></div></div>';
+    $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
+    var r = await sb.from('kehadiran').select('kelas_id,tarikh,hadir,sebab').eq('murid_id', muridId).order('tarikh', { ascending: false }).limit(2000);
+    if (location.hash !== '#/murid/' + muridId + '/hadir') return;
+    if (r.error) { $app.innerHTML = '<div class="page">' + kepala + '<div class="card empty"><p class="sub">' + esc(rangkaianGagal(r.error) ? 'Perlu internet untuk lihat rekod ini.' : errMsg(r.error)) + '</p></div></div>'; return; }
+    var data = (r.data || []).filter(function (h) { return cariKelas(h.kelas_id); }), kelasIds = [];
+    data.forEach(function (h) { if (kelasIds.indexOf(h.kelas_id) < 0) kelasIds.push(h.kelas_id); });
+    var thnKini = hariIni().slice(0, 4);
+    var html = kelasIds.map(function (kid) {
+      var k = cariKelas(kid), d = data.filter(function (h) { return h.kelas_id === kid; }), tak = d.filter(function (h) { return !h.hadir; });
+      var hadir = d.length - tak.length, pct = Math.round(hadir / d.length * 100), bulan = [], ikut = {};
+      tak.forEach(function (h) { var kn = h.tarikh.slice(0, 7); if (!ikut[kn]) { ikut[kn] = []; bulan.push(kn); } ikut[kn].push(h); });
+      return '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">' +
+        '<div class="between"><b style="font-size:15px">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</b><b style="color:' + (pct < 80 ? 'var(--danger)' : 'var(--ok)') + '">' + pct + '%</b></div>' +
+        '<span class="sub">Hadir ' + hadir + ' daripada ' + d.length + ' hari direkod · tidak hadir ' + tak.length + '</span>' +
+        (tak.length ? bulan.map(function (kn) {
+          var thn = kn.slice(0, 4), nama = NAMA_BULAN[+kn.slice(5, 7) - 1] + (thn !== thnKini ? ' ' + thn : '');
+          return '<div class="hm-bulan"><span class="section-title">' + esc(nama) + ' (' + ikut[kn].length + ')</span>' +
+            ikut[kn].slice().sort(function (a, b) { return a.tarikh < b.tarikh ? -1 : 1; }).map(function (h) { return '<div class="hm-baris"><span>' + esc(tarikhPendek(h.tarikh)) + '</span><span class="hm-sebab' + (h.sebab ? '' : ' kosong') + '">' + esc(h.sebab || 'Tiada sebab') + '</span></div>'; }).join('') + '</div>';
+        }).join('') : '<span class="sub">✓ Tiada rekod tidak hadir.</span>') +
+      '</div>';
+    }).join('');
+    $app.innerHTML = '<div class="page">' + kepala + (html || '<div class="card empty"><p class="sub">Belum ada rekod kehadiran.</p></div>') + '</div>';
   }
 
   /* ---------- Buku murid (versi 55): semua homework Tidak siap + buku Tidak hantar untuk SEORANG murid ----------
@@ -3373,7 +3405,7 @@
       return { k: x.k, jumlah: d.length, hadir: hadir };
     }).filter(function (x) { return x.jumlah > 0; });
     // Versi 58 (permintaan cikgu): tarikh tidak hadir diringkaskan — dikumpul ikut bulan (terbaru dahulu),
-    // hari dalam bulan ditulis menaik, cth. "Dis: 1 · Nov: 3, 5 (MC), 12". Tahun ditulis jika bukan tahun ini.
+    // hari dalam bulan ditulis menaik, cth. "Dis: 1 · Nov: 3, 5, 12". Tahun ditulis jika bukan tahun ini.
     var tak = data.filter(function (h) { return !h.hadir; }), thnKini = hariIni().slice(0, 4), bulan = [], ikut = {};
     tak.forEach(function (h) {
       var kunci = h.tarikh.slice(0, 7);
@@ -3382,7 +3414,7 @@
     });
     var ringkas = bulan.map(function (kunci) {
       var thn = kunci.slice(0, 4), nama = NAMA_BULAN[+kunci.slice(5, 7) - 1] + (thn !== thnKini ? ' ' + thn : '');
-      var hari = ikut[kunci].slice().sort(function (a, b) { return a.tarikh < b.tarikh ? -1 : 1; }).map(function (h) { return +h.tarikh.slice(8, 10) + (h.sebab ? ' (' + h.sebab + ')' : ''); });
+      var hari = ikut[kunci].slice().sort(function (a, b) { return a.tarikh < b.tarikh ? -1 : 1; }).map(function (h) { return +h.tarikh.slice(8, 10); }); // versi 59: sebab dibaca dalam halaman Kehadiran murid
       return '<b>' + esc(nama) + ':</b> ' + esc(hari.join(', '));
     }).join(' · ');
     el.innerHTML = '<b style="display:block">Kehadiran</b>' +
