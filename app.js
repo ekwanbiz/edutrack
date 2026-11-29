@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '41';
+  var VERSI = '42';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1352,10 +1352,9 @@
     kutipan.forEach(function (t) { var p = peta[t.id] || {}; murid.forEach(function (m) { var v = p[m.id]; if (v) { jum[v]++; if (v === 'tak') takMurid[m.id] = (takMurid[m.id] || 0) + 1; } }); });
     var dikira = jum.hantar + jum.lewat + jum.tak, kadar = dikira ? Math.round((jum.hantar + jum.lewat) / dikira * 100) : null;
     var kerap = murid.filter(function (m) { return takMurid[m.id]; }).sort(function (a, b) { return takMurid[b.id] - takMurid[a.id] || bandingNama(a, b); }).slice(0, 3);
-    var ringkasan = '<div class="card stack" style="padding:14px 16px;gap:12px">' +
+    // Versi 42 (permintaan cikgu): tiada statistik (kadar hantar, lewat, …) — kad nama buku sahaja, kemudian senarai tarikh.
+    var ringkasan = '<div class="card" style="padding:14px 16px">' +
       '<div class="between"><div class="grow" style="min-width:0"><b style="display:block;font-size:17px">' + esc(nama) + '</b><span class="sub">' + kutipan.length + ' kutipan</span></div><button class="icon-sm" data-act="buku-ubah" aria-label="Ubah nama atau padam buku">' + I.edit + '</button></div>' +
-      '<div class="buku-stat"><div><b>' + (kadar === null ? '–' : kadar + '%') + '</b><span>kadar hantar</span></div><div><b>' + jum.lewat + '</b><span>lewat</span></div><div><b>' + jum.tak + '</b><span>tak hantar</span></div><div><b>' + jum.kecuali + '</b><span>dikecualikan</span></div></div>' +
-      (kerap.length ? '<div class="stack" style="gap:2px"><span class="tdk-h">Paling kerap tak hantar</span>' + kerap.map(function (m) { return '<button class="list-row" style="min-height:42px;padding:4px 2px" data-act="profil-murid" data-id="' + m.id + '"><span class="grow" style="font-size:14px;font-weight:600">' + esc(m.nama) + '</span><span class="chip" style="background:#FFEDD5;color:#C2410C">' + takMurid[m.id] + ' kali</span></button>'; }).join('') + '</div>' : '') +
     '</div>';
 
     var seg = '<div class="seg"><button data-act="buku-paparan" data-v="tarikh" aria-pressed="' + (paparan === 'tarikh') + '">Tarikh kutipan</button><button data-act="buku-paparan" data-v="jadual" aria-pressed="' + (paparan === 'jadual') + '">Jadual rekod</button></div>';
