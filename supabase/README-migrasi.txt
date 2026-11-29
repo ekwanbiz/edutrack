@@ -2,3 +2,13 @@
 2026-11-28 tak_hadir_berturut: bilangan tidak hadir berturut-turut terkini setiap murid (security invoker, authenticated sahaja).
 2026-11-28 tindakan_notif: jadual rekod 'Dah tangani' (RLS: pemilik + lulus; with check kelas & murid milik guru). Diuji: pemilik 1, orang lain 0, tambah disekat, ubah 0.
 2026-11-28 status_tugasan_ket: lajur ket ('lewat'|'kecuali', kosong untuk rekod lama); buku_tak_hantar & kr_tertunggak tidak kira 'kecuali'. Disahkan: 146 rekod, 0 berubah.
+
+== Versi 36 (29 Nov 2026): log masuk Google ==
+Migrasi: log_masuk_google_perlu_kod + guna_kod_semak_baris
+- profil.status kini: perlu_kod | menunggu | lulus | ditolak
+- handle_new_user: daftar emel masih wajib kod; daftar Google (provider <> 'email') tanpa kod -> status perlu_kod (nama dari full_name/name)
+- lindungi_profil: pengguna tidak boleh ubah status sendiri, kecuali perlu_kod -> menunggu melalui guna_kod (bendera et.guna_kod)
+- guna_kod(kod, nama): security definer, authenticated sahaja; kod betul -> menunggu
+- tetap_status_guru: tidak mengubah akaun perlu_kod
+- Kod pendaftaran ditetapkan: BEA0100 (permintaan cikgu)
+Ujian (DO block, dibatalkan dengan RAISE): 13/13 lulus.

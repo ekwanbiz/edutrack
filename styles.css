@@ -445,3 +445,7 @@ input[type="date"].input { min-height: 48px; }
 [data-sej-pilih] .subjek-btn { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
 .sej-item { min-height: 56px; }
 .sej-item .badge { flex-shrink: 0; }
+/* ---------- Versi 36: log masuk Google ---------- */
+.google-btn { background: var(--card); color: var(--text); border: 1.5px solid var(--line); box-shadow: var(--shadow); gap: 10px; }
+.atau { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.atau::before, .atau::after { content: ''; flex: 1; height: 1px; background: var(--line); }

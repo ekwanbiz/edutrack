@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '35';
+  var VERSI = '36';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -201,6 +201,7 @@
     gear: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
     pin: function (on) { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 14v7"/></svg>'; },
+    google: '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
     mark: '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="rpn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A4D8F"/><stop offset="1" stop-color="#13294F"/></linearGradient><linearGradient id="rpy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE14D"/><stop offset="1" stop-color="#F2C200"/></linearGradient><clipPath id="rpc"><rect width="64" height="64" rx="18"/></clipPath></defs><g clip-path="url(#rpc)"><rect width="64" height="64" fill="url(#rpn)"/><path d="M38 64L64 38V64Z" fill="url(#rpy)"/></g><g fill="none" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(32 31) scale(0.84) translate(-32.5 -32)"><path stroke="#fff" d="M14 46V18h8.5a7 7 0 0 1 0 14H14M23 32l6.5 14"/><path stroke="#fff" d="M36.5 46V18H45a7 7 0 0 1 0 14h-8.5"/></g></svg>', // logo RP e-Class (versi 35, Konsep A)
     qr: '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gq" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#6366F1"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#gq)"/><rect x="13" y="13" width="15" height="15" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="18.5" y="18.5" width="4" height="4" rx="1" fill="#fff"/><rect x="36" y="13" width="15" height="15" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="41.5" y="18.5" width="4" height="4" rx="1" fill="#fff"/><rect x="13" y="36" width="15" height="15" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="18.5" y="41.5" width="4" height="4" rx="1" fill="#fff"/><rect x="36" y="36" width="6" height="6" rx="1.5" fill="#FACC15"/><rect x="45" y="45" width="6" height="6" rx="1.5" fill="#fff"/><rect x="45" y="36" width="6" height="6" rx="1.5" fill="#fff"/><rect x="36" y="45" width="6" height="6" rx="1.5" fill="#F472B6"/></svg>'
   };
@@ -446,6 +447,7 @@
       if (!S.session) return renderAuth();
       var p = await ensureProfil();
       if (!p) return renderTiadaProfil();
+      if (p.status === 'perlu_kod') return renderPerluKod();
       if (p.status === 'menunggu') return renderStatus('menunggu');
       if (p.status === 'ditolak') return renderStatus('ditolak');
       await loadData();
@@ -486,6 +488,10 @@
       '<div class="auth">' +
         '<div class="stack auth-head" style="gap:14px"><div class="auth-logo" role="img" aria-label="Logo RP e-Class"></div>' +
         '<div><h1>RP <span style="color:var(--acc)">e-Class</span></h1><p class="sub" style="margin:4px 0 0">Pengurusan kelas untuk guru · versi ' + VERSI + '</p></div></div>' +
+        // Versi 36: Google di atas (log masuk & daftar), cara emel kekal di bawah. Butang hanya dipapar bila
+        // pembekal Google sudah diaktifkan di Supabase (semakGoogle), supaya guru tidak tersesat ke halaman ralat.
+        '<div class="stack" data-google hidden style="gap:12px"><button class="btn block google-btn" type="button" data-act="google">' + I.google + 'Teruskan dengan Google</button>' +
+        '<div class="atau"><span>atau guna emel</span></div></div>' +
         '<div class="tabs" role="tablist">' +
           '<button role="tab" aria-selected="' + !daftar + '" data-act="auth-tab" data-tab="masuk">Log masuk</button>' +
           '<button role="tab" aria-selected="' + daftar + '" data-act="auth-tab" data-tab="daftar">Daftar</button>' +
@@ -500,6 +506,48 @@
           (!daftar ? '<button class="btn ghost" type="button" data-act="lupa">Lupa kata laluan?</button>' : '<p class="sub" style="margin:0">Selepas daftar, akaun perlu diluluskan oleh admin sebelum boleh digunakan.</p>') +
         '</form>' +
       '</div>';
+    semakGoogle();
+  }
+  // Tanya Supabase sama ada log masuk Google sudah diaktifkan (tetapan awam, tiada data guru).
+  async function semakGoogle() {
+    if (S.googleOn === undefined) {
+      try {
+        var res = await fetch(cfg.supabaseUrl + '/auth/v1/settings', { headers: { apikey: cfg.supabaseKey } });
+        var j = await res.json(); S.googleOn = !!(j && j.external && j.external.google);
+      } catch (e) { S.googleOn = false; }
+    }
+    var el = $app.querySelector('[data-google]'); if (el) el.hidden = !S.googleOn;
+  }
+  async function masukGoogle() {
+    var r = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
+    if (r.error) toast(errMsg(r.error));
+  }
+
+  // Akaun Google baharu: masukkan kod pendaftaran dahulu (status perlu_kod → menunggu kelulusan admin).
+  function renderPerluKod() {
+    $app.innerHTML = '<div class="auth">' +
+      '<div class="auth-logo" role="img" aria-label="Logo RP e-Class"></div>' +
+      '<h1>Satu langkah lagi</h1>' +
+      '<p class="sub">Anda log masuk sebagai <b>' + esc(S.profil.emel || '') + '</b>. Masukkan kod pendaftaran daripada admin untuk meneruskan.</p>' +
+      '<form class="stack" style="gap:14px" data-form="guna-kod" novalidate>' +
+        '<label class="field"><span>Nama</span><input class="input" name="nama" autocomplete="name" value="' + esc(S.profil.nama || '') + '" placeholder="Cikgu Aina binti Ali" required></label>' +
+        '<label class="field"><span>Kod pendaftaran</span><input class="input" name="kod" autocapitalize="characters" autocomplete="off" placeholder="Kod daripada admin" required></label>' +
+        '<p class="error" data-err></p>' +
+        '<button class="btn block" type="submit">Hantar</button>' +
+        '<p class="sub" style="margin:0">Selepas itu, akaun perlu diluluskan oleh admin sebelum boleh digunakan.</p>' +
+      '</form>' +
+      '<button class="btn secondary block" data-act="keluar">Log keluar</button></div>';
+  }
+  async function submitGunaKod(form) {
+    var err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
+    var nama = form.nama.value.trim(), kod = form.kod.value.trim();
+    if (!nama || !kod) { err.textContent = 'Isi nama dan kod pendaftaran.'; return; }
+    btn.disabled = true; err.textContent = '';
+    var r = await sb.rpc('guna_kod', { kod: kod, nama: nama });
+    btn.disabled = false;
+    if (r.error) { err.textContent = errMsg(r.error); return; }
+    if (!r.data) { err.textContent = 'Kod pendaftaran tidak sah.'; return; }
+    await ensureProfil(true); route();
   }
 
   async function submitMasuk(form) {
@@ -2396,7 +2444,7 @@
   async function muatGuru() {
     var box = $app.querySelector('[data-admin-guru]');
     if (!box) return;
-    var r = await sb.from('profil').select('id,nama,emel,status,dicipta').eq('peranan', 'guru').order('dicipta', { ascending: false });
+    var r = await sb.from('profil').select('id,nama,emel,status,dicipta').eq('peranan', 'guru').neq('status', 'perlu_kod').order('dicipta', { ascending: false }); // belum masukkan kod: tidak dipapar (versi 36)
     if (r.error) { box.innerHTML = '<div class="list-item error">' + esc(errMsg(r.error)) + '</div>'; return; }
     var list = (r.data || []).sort(function (a, b) { return (a.status === 'menunggu' ? 0 : 1) - (b.status === 'menunggu' ? 0 : 1); });
     if (!list.length) { box.innerHTML = '<div class="list-item sub">Belum ada guru lain mendaftar.</div>'; return; }
@@ -2911,6 +2959,7 @@
 
   /* ---------- Tindakan (klik) ---------- */
   var ACT = {
+    'google': function () { masukGoogle(); },
     'sej-buka': function (el) {
       var panel = el.parentNode.querySelector('.subjek-panel'), buka = panel.hidden;
       panel.hidden = !buka; el.setAttribute('aria-expanded', String(buka));
@@ -3085,6 +3134,7 @@
 
   /* ---------- Borang ---------- */
   var FORM = {
+    'guna-kod': submitGunaKod,
     'tugasan': simpanTugasan,
     'catatan': simpanCatatan,
     'kutip-buku': simpanKutipBuku,
@@ -3246,8 +3296,14 @@
       var mq = window.matchMedia('(prefers-color-scheme: dark)');
       if (mq.addEventListener) mq.addEventListener('change', function () { if (pref.get('mod', null) === null) { applyTheme(); route(); } });
     }
+    // Kembali dari Google dengan ralat (cth. guru tekan Batal): papar mesej dan bersihkan alamat.
+    var ralatOauth = /error_description=([^&]+)/.exec(location.hash + location.search);
     var r = await sb.auth.getSession();
     S.session = r.data.session;
+    if (ralatOauth && !S.session) {
+      setTimeout(function () { toast('Log masuk Google tidak berjaya: ' + decodeURIComponent(ralatOauth[1].replace(/\+/g, ' '))); }, 300);
+      history.replaceState(null, '', location.pathname + '#/');
+    }
     sb.auth.onAuthStateChange(function (ev, session) {
       var sebelum = S.session && S.session.user.id;
       S.session = session;
