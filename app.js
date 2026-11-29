@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '55';
+  var VERSI = '56';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3104,7 +3104,8 @@
           return '<a class="chip" style="background:var(--tint-now);color:var(--acc)" href="#/kelas/' + x.k.id + '">' + esc(x.k.nama + (x.k.subjek ? ' · ' + x.k.subjek : '')) + (x.no ? ' · No. ' + x.no : '') + '</a>';
         }).join('') + '</div>' +
       '</div>' +
-      (links.length ? '<div data-tindakan><div class="card" style="padding:14px 16px"><span class="sub">Memuatkan tindakan…</span></div></div>' : '') +
+      // Versi 56 (permintaan cikgu): kad Tindakan (PBD + Homework) dibuang dari profil. Data tidak dipadam.
+      // Kod kad (muatTindakan / lukisTindakan) dikekalkan supaya mudah dipulihkan jika cikgu mahu semula.
       '<span class="section-title">Catatan</span>' +
       '<div class="card stack" style="padding:14px 16px;gap:10px" data-catatan-box>' +
         '<form class="row" style="gap:8px;align-items:flex-end" data-form="catatan" data-id="' + m.id + '" novalidate><textarea class="input grow catatan-in" name="teks" maxlength="500" rows="1" placeholder="cth. Lupa bawa buku, jumpa ibu bapa…" aria-label="Catatan baharu"></textarea><button class="btn" type="submit" style="min-height:48px">Simpan</button></form>' +
@@ -3123,10 +3124,6 @@
     muatKrMurid(m.id, links);
     muatAsMurid(m.id);
     muatCatatan(m.id);
-    if (links.length) {
-      var pilih = links.filter(function (x) { return x.k.id === S.kelasTerakhir; })[0] || links[0];
-      muatTindakan(m.id, pilih.k.id);
-    }
   }
 
   /* ---------- Buku murid (versi 55): semua homework Tidak siap + buku Tidak hantar untuk SEORANG murid ----------
