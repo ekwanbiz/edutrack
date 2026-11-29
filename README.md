@@ -1,7 +1,7 @@
 # RP e-Class (repo: edutrack)
 
-
 > Nama paparan app ialah **RP e-Class** (SMK Rantau Panjang) sejak versi 35. Nama repo, alamat GitHub Pages (`/edutrack/`) dan kunci dalaman (`et_*`, cache `edutrack-v*`) kekal.
+
 App pengurusan kelas untuk guru (PWA). Dibina dengan HTML, CSS dan JavaScript biasa, dihoskan di GitHub Pages, dan menggunakan Supabase untuk pangkalan data serta log masuk.
 
 ## Fasa 1 (sudah ada)
