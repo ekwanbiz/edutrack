@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '82';
+  var VERSI = '83';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -681,7 +681,7 @@
     var tutup = '<a class="jl-tutup" href="#/" aria-label="Tutup jadual">' + I.close + '</a>';
     $app.innerHTML = '<div class="jl"><div class="jl-putar"><p class="sub" style="margin:auto">Memuatkan jadual…</p>' + tutup + '</div></div>';
     var res = await Promise.all([
-      sb.from('tetapan_guru').select('jadual_mula,jadual_minit,jadual_bil,jadual_rehat_selepas,jadual_rehat_minit').maybeSingle(),
+      sb.from('tetapan_guru').select('jadual_mula,jadual_minit,jadual_bil,jadual_rehat_selepas,jadual_rehat_minit,jadual_masa').maybeSingle(),
       sb.from('jadual').select('id,hari,waktu,panjang,kelas_id,teks')
     ]);
     if (location.hash !== '#/jadual-lihat') return;
@@ -694,7 +694,7 @@
     var sel = ['<span style="grid-column:1;grid-row:1"></span>'];
     lajur.forEach(function (c, i) {
       if (c.rehat) sel.push('<span class="jd-rehat" style="grid-column:' + (i + 2) + ';grid-row:1 / span ' + (HARI_JADUAL.length + 1) + '">REHAT</span>');
-      else sel.push('<span class="jd-kepala" style="grid-column:' + (i + 2) + ';grid-row:1"><b>' + c.n + '</b><span>' + keJam(c.mula) + '</span></span>');
+      else sel.push('<span class="jd-kepala" style="grid-column:' + (i + 2) + ';grid-row:1"><b>' + c.n + '</b><span>' + keJam(c.mula) + '–' + keJam(c.tamat) + '</span></span>');
     });
     HARI_JADUAL.forEach(function (h, ri) {
       var r = ri + 2, guna = {};
@@ -720,7 +720,7 @@
      tiada notifikasi, guru sendiri yang tatal ke bawah. */
   async function muatJadualUtama() {
     var res = await Promise.all([
-      sb.from('tetapan_guru').select('jadual_mula,jadual_minit,jadual_bil,jadual_rehat_selepas,jadual_rehat_minit').maybeSingle(),
+      sb.from('tetapan_guru').select('jadual_mula,jadual_minit,jadual_bil,jadual_rehat_selepas,jadual_rehat_minit,jadual_masa').maybeSingle(),
       sb.from('jadual').select('id,hari,waktu,panjang,kelas_id,teks')
     ]);
     if (res[0].error || res[1].error) return; // senyap: bahagian ini pilihan
@@ -902,15 +902,29 @@
   function minitKe(hhmm) { var p = String(hhmm).split(':'); return (+p[0]) * 60 + (+p[1]); }
   function keJam(m) { return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
   // Senarai lajur: setiap waktu {n, mula, tamat} dan satu lajur rehat {rehat:true}
-  function lajurJadual(t) {
-    var mula = minitKe(t.jadual_mula), out = [], m = mula;
+  // Versi 83: masa setiap waktu boleh ditetapkan sendiri (jadual_masa = ["7:35-8:05", …]); jika tiada, dikira.
+  function masaKira(t) {
+    var out = [], m = minitKe(t.jadual_mula);
     for (var n = 1; n <= t.jadual_bil; n++) {
-      out.push({ n: n, mula: m, tamat: m + t.jadual_minit });
-      m += t.jadual_minit;
-      if (n === t.jadual_rehat_selepas && n < t.jadual_bil && t.jadual_rehat_minit > 0) { out.push({ rehat: true, mula: m, tamat: m + t.jadual_rehat_minit }); m += t.jadual_rehat_minit; }
+      out.push([m, m + t.jadual_minit]); m += t.jadual_minit;
+      if (n === t.jadual_rehat_selepas && n < t.jadual_bil) m += t.jadual_rehat_minit;
     }
     return out;
   }
+  function masaWaktu(t) {
+    var c = Array.isArray(t.jadual_masa) && t.jadual_masa.length === t.jadual_bil ? t.jadual_masa.map(function (x) { var p = String(x).split('-'); return [minitKe(p[0]), minitKe(p[1])]; }) : null;
+    return c && c.every(function (p) { return p[0] < p[1]; }) ? c : masaKira(t);
+  }
+  function lajurJadual(t) {
+    var m2 = masaWaktu(t), out = [];
+    m2.forEach(function (p, i) {
+      var n = i + 1;
+      out.push({ n: n, mula: p[0], tamat: p[1] });
+      if (n === t.jadual_rehat_selepas && n < t.jadual_bil && m2[i + 1] && m2[i + 1][0] > p[1]) out.push({ rehat: true, mula: p[1], tamat: m2[i + 1][0] });
+    });
+    return out;
+  }
+
   function infoWaktu(t, n) { return lajurJadual(t).filter(function (c) { return c.n === n; })[0]; }
 
   async function renderJadual(kelasId) {
@@ -921,7 +935,7 @@
       : '<div class="row"><a class="icon-btn" href="#/" aria-label="Kembali">' + I.back + '</a><div class="row" style="gap:10px">' + logo('jadual', 40) + '<div><h2>Jadual</h2><span class="sub">Semua kelas saya</span></div></div></div>';
     if (!S.jd) $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
     var res = await Promise.all([
-      sb.from('tetapan_guru').select('jadual_mula,jadual_minit,jadual_bil,jadual_rehat_selepas,jadual_rehat_minit').maybeSingle(),
+      sb.from('tetapan_guru').select('jadual_mula,jadual_minit,jadual_bil,jadual_rehat_selepas,jadual_rehat_minit,jadual_masa').maybeSingle(),
       sb.from('jadual').select('id,hari,waktu,panjang,kelas_id,teks')
     ]);
     if (location.hash !== hash) return;
@@ -934,11 +948,11 @@
   }
   function lukisJadual() {
     var j = S.jd, t = j.t, lajur = lajurJadual(t), colOf = {}, hariIniNo = new Date().getDay();
-    var cols = '48px ' + lajur.map(function (c, i) { if (!c.rehat) colOf[c.n] = i + 2; return c.rehat ? '28px' : '62px'; }).join(' ');
+    var cols = '48px ' + lajur.map(function (c, i) { if (!c.rehat) colOf[c.n] = i + 2; return c.rehat ? '28px' : '72px'; }).join(' ');
     var sel = ['<span style="grid-column:1;grid-row:1"></span>'];
     lajur.forEach(function (c, i) {
       if (c.rehat) sel.push('<span class="jd-rehat" style="grid-column:' + (i + 2) + ';grid-row:1 / span ' + (HARI_JADUAL.length + 1) + '">REHAT</span>');
-      else sel.push('<span class="jd-kepala" style="grid-column:' + (i + 2) + ';grid-row:1"><b>' + c.n + '</b><span>' + keJam(c.mula) + '</span></span>');
+      else sel.push('<span class="jd-kepala" style="grid-column:' + (i + 2) + ';grid-row:1"><b>' + c.n + '</b><span>' + keJam(c.mula) + '–' + keJam(c.tamat) + '</span></span>');
     });
     var bilKelas = {}, bilLain = 0;
     HARI_JADUAL.forEach(function (h, ri) {
@@ -1022,35 +1036,59 @@
       if (u.error) toast(errMsg(u.error)); else renderJadual(j.kelasId);
     } : null);
   }
+  function barisMasaJadual(senarai) {
+    return senarai.map(function (p, i) {
+      return '<div class="jd-masa-baris"><b>Waktu ' + (i + 1) + '</b><input class="input" type="time" name="m' + i + '" value="' + keJamPenuh(p[0]) + '" aria-label="Waktu ' + (i + 1) + ' mula"><span>–</span><input class="input" type="time" name="t' + i + '" value="' + keJamPenuh(p[1]) + '" aria-label="Waktu ' + (i + 1) + ' tamat"></div>';
+    }).join('');
+  }
+  function keJamPenuh(m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }
   function sheetTetapanJadual() {
     var t = S.jd.t;
-    openSheet('<form class="stack" style="gap:12px" data-form="jadual-tetapan" novalidate>' +
+    openSheet('<form class="stack" style="gap:12px;flex:1;min-height:0" data-form="jadual-tetapan" novalidate>' +
       '<div class="between"><h2>Waktu sekolah</h2><button class="icon-sm" type="button" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
-      '<p class="sub" style="margin:0">Tetapkan sekali. Masa setiap waktu dalam jadual dikira daripada tetapan ini.</p>' +
-      '<div class="jd-tetap">' +
-        '<label class="field"><span>Waktu 1 mula</span><input class="input" type="time" name="mula" value="' + esc(t.jadual_mula) + '" required></label>' +
-        '<label class="field"><span>Satu waktu (minit)</span><input class="input" type="number" inputmode="numeric" name="minit" min="10" max="120" value="' + t.jadual_minit + '"></label>' +
-        '<label class="field"><span>Bilangan waktu sehari</span><input class="input" type="number" inputmode="numeric" name="bil" min="1" max="16" value="' + t.jadual_bil + '"></label>' +
-        '<label class="field"><span>Rehat selepas waktu</span><input class="input" type="number" inputmode="numeric" name="rs" min="0" max="16" value="' + t.jadual_rehat_selepas + '"></label>' +
-        '<label class="field"><span>Rehat (minit)</span><input class="input" type="number" inputmode="numeric" name="rm" min="0" max="90" value="' + t.jadual_rehat_minit + '"></label>' +
+      '<div class="sheet-scroll" style="gap:12px;padding:2px">' +
+        '<p class="sub" style="margin:0">Isi cepat: tetapkan masa mula & minit sewaktu, tekan <b>Kira semula</b>. Kemudian ubah mana-mana waktu yang berbeza.</p>' +
+        '<div class="jd-tetap">' +
+          '<label class="field"><span>Waktu 1 mula</span><input class="input" type="time" name="mula" value="' + esc(t.jadual_mula) + '"></label>' +
+          '<label class="field"><span>Satu waktu (minit)</span><input class="input" type="number" inputmode="numeric" name="minit" min="10" max="120" value="' + t.jadual_minit + '"></label>' +
+          '<label class="field"><span>Bilangan waktu sehari</span><input class="input" type="number" inputmode="numeric" name="bil" min="1" max="16" value="' + t.jadual_bil + '"></label>' +
+          '<label class="field"><span>Rehat selepas waktu</span><input class="input" type="number" inputmode="numeric" name="rs" min="0" max="16" value="' + t.jadual_rehat_selepas + '"></label>' +
+          '<label class="field"><span>Rehat (minit)</span><input class="input" type="number" inputmode="numeric" name="rm" min="0" max="90" value="' + t.jadual_rehat_minit + '"></label>' +
+          '<div class="field" style="justify-content:flex-end"><button class="btn secondary block" type="button" data-act="jd-kira">Kira semula</button></div>' +
+        '</div>' +
+        '<span class="section-title" style="margin:4px 0 0">Masa setiap waktu</span>' +
+        '<div class="stack" style="gap:8px" data-jd-masa-senarai>' + barisMasaJadual(masaWaktu(t)) + '</div>' +
       '</div>' +
-      '<p class="sub" style="margin:0">Tiada rehat? Isi 0.</p>' +
       '<p class="error" data-err style="margin:0"></p><button class="btn block" type="submit">Simpan</button>' +
-    '</form>', { label: 'Waktu sekolah' });
+    '</form>', { label: 'Waktu sekolah', tall: true });
+  }
+  function kiraSemulaMasa(form) {
+    var t = { jadual_mula: form.mula.value || '07:30', jadual_minit: +form.minit.value || 30, jadual_bil: Math.max(1, Math.min(16, +form.bil.value || 10)), jadual_rehat_selepas: +form.rs.value || 0, jadual_rehat_minit: +form.rm.value || 0 };
+    form.querySelector('[data-jd-masa-senarai]').innerHTML = barisMasaJadual(masaKira(t));
   }
   async function simpanTetapanJadual(form) {
     var err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
-    var d = { jadual_mula: form.mula.value, jadual_minit: +form.minit.value, jadual_bil: +form.bil.value, jadual_rehat_selepas: +form.rs.value, jadual_rehat_minit: +form.rm.value };
-    if (!/^\d{1,2}:\d{2}$/.test(d.jadual_mula)) { err.textContent = 'Masa mula tidak sah.'; return; }
-    if (!(d.jadual_minit >= 10 && d.jadual_minit <= 120)) { err.textContent = 'Satu waktu mesti 10–120 minit.'; return; }
-    if (!(d.jadual_bil >= 1 && d.jadual_bil <= 16)) { err.textContent = 'Bilangan waktu mesti 1–16.'; return; }
-    if (!(d.jadual_rehat_selepas >= 0 && d.jadual_rehat_selepas <= 16) || !(d.jadual_rehat_minit >= 0 && d.jadual_rehat_minit <= 90)) { err.textContent = 'Semak tetapan rehat.'; return; }
-    if (minitKe(d.jadual_mula) + d.jadual_bil * d.jadual_minit + d.jadual_rehat_minit > 24 * 60) { err.textContent = 'Waktu melebihi tengah malam.'; return; }
+    var bil = +form.bil.value, rs = +form.rs.value, rm = +form.rm.value, minit = +form.minit.value;
+    if (!(bil >= 1 && bil <= 16)) { err.textContent = 'Bilangan waktu mesti 1–16.'; return; }
+    if (!(minit >= 10 && minit <= 120)) { err.textContent = 'Satu waktu mesti 10–120 minit.'; return; }
+    if (!(rs >= 0 && rs <= 16) || !(rm >= 0 && rm <= 90)) { err.textContent = 'Semak tetapan rehat.'; return; }
+    if (!form['m' + (bil - 1)]) kiraSemulaMasa(form); // bilangan waktu berubah tanpa Kira semula
+    var masa = [], sebelum = -1;
+    for (var i = 0; i < bil; i++) {
+      var a = form['m' + i] && form['m' + i].value, b = form['t' + i] && form['t' + i].value;
+      if (!a || !b) { err.textContent = 'Isi masa mula & tamat Waktu ' + (i + 1) + '.'; return; }
+      if (minitKe(b) <= minitKe(a)) { err.textContent = 'Waktu ' + (i + 1) + ': masa tamat mesti selepas masa mula.'; return; }
+      if (minitKe(a) < sebelum) { err.textContent = 'Waktu ' + (i + 1) + ' bermula sebelum Waktu ' + i + ' tamat.'; return; }
+      sebelum = minitKe(b);
+      masa.push(keJam(minitKe(a)) + '-' + keJam(minitKe(b)));
+    }
     btn.disabled = true; err.textContent = '';
+    var d = { jadual_mula: keJamPenuh(minitKe(form['m0'].value)), jadual_minit: minit, jadual_bil: bil, jadual_rehat_selepas: rs, jadual_rehat_minit: rm, jadual_masa: masa };
     var r = await sb.from('tetapan_guru').upsert(Object.assign({ guru_id: uid() }, d), { onConflict: 'guru_id' });
     if (r.error) { btn.disabled = false; err.textContent = rangkaianGagal(r.error) ? 'Perlu internet untuk simpan.' : errMsg(r.error); return; }
     closeSheet(); tandaDisimpan(); renderJadual(S.jd.kelasId);
   }
+
 
   /* ---------- Pengajaran: belajar sampai mana (subtopik PBD + catatan) ----------
      Satu "Rekod pengajaran" = tarikh + subtopik diajar (boleh banyak) + catatan → tanda ✓ sekali gus. */
@@ -3990,6 +4028,7 @@
     'jd-panjang': function (el) { ubahPanjangJadual(el); },
     'jd-kosongkan': function (el) { kosongkanJadual(el.dataset.id); },
     'jd-tetapan': function () { sheetTetapanJadual(); },
+    'jd-kira': function (el) { kiraSemulaMasa(el.closest('form')); },
     'hj-hari': function (el) { S.homeHari = +el.dataset.h; var b = $app.querySelector('[data-home-jadual]'); if (b && S.homeJd) b.innerHTML = htmlJadualUtama(); },
     'aj-rekod': function () { sheetRekodAjar(); },
     'aj-tanda': function (el) { tandaAjar(el.dataset.id); },

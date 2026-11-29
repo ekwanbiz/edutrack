@@ -614,3 +614,10 @@ a.hj-slot:active { background: var(--soft); }
 button.aj-sub { width: 100%; border: none; border-top: 1px solid var(--line); background: none; text-align: left; font: inherit; font-size: 14px; min-height: 48px; cursor: pointer; }
 button.aj-sub:active { background: var(--soft); }
 .aj-sub:not(.ya) .aj-tarikh { color: var(--muted); font-weight: 600; }
+/* Versi 83: masa setiap waktu */
+.jd-masa-baris { display: grid; grid-template-columns: 64px minmax(0,1fr) 10px minmax(0,1fr); align-items: center; gap: 8px; }
+.jd-masa-baris b { font-size: 14px; }
+.jd-masa-baris span { text-align: center; color: var(--sub); font-weight: 700; }
+.jd-masa-baris .input { min-height: 44px; padding: 6px 8px; font-size: 16px; min-width: 0; }
+.jd-kepala span { white-space: nowrap; }
+.jl-grid .jd-kepala span { font-size: 9.5px; }
