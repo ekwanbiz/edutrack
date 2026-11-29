@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '77';
+  var VERSI = '78';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -4350,6 +4350,15 @@
     }).catch(function () { /* luar talian: abaikan */ });
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') semakVersi(); });
+
+  /* ---------- Tiada zoom (versi 78, permintaan cikgu) ----------
+     Meta viewport (maximum-scale=1, user-scalable=no) untuk Android; iPhone Safari mengabaikannya,
+     jadi gerak cubit (gesture) juga disekat di sini. Komputer: Ctrl + roda / Ctrl +/−. */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // Dua kali tekan: disekat oleh CSS touch-action: manipulation (bukan JS — supaya tekan pantas pada grid Kehadiran tidak terhalang).
+  window.addEventListener('wheel', function (e) { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  window.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0'].indexOf(e.key) >= 0) e.preventDefault(); });
 
   /* ---------- Kekal log masuk (versi 71) ---------- */
   var TIDAK_AKTIF_MS = 30 * 24 * 60 * 60 * 1000;
