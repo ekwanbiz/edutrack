@@ -555,3 +555,25 @@ input[type="date"].input { min-height: 48px; }
 .aj-rekod { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
 .aj-rekod:first-child { border-top: none; }
 .aj-pilih.sudah span { opacity: .55; }
+/* ===== Versi 73: Jadual di halaman utama ===== */
+.hj-penuh { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--acc); text-decoration: none; min-height: 44px; }
+.hj-kad { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.hj-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; background: var(--soft); border-radius: 14px; padding: 4px; }
+.hj-tab { position: relative; border: none; background: transparent; border-radius: 11px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--sub); font-weight: 700; font-size: 13px; }
+.hj-tab i { font-style: normal; font-size: 11px; font-weight: 800; min-width: 18px; height: 18px; line-height: 18px; border-radius: 999px; background: var(--card); color: var(--acc); padding: 0 5px; }
+.hj-tab i.kosong { background: transparent; color: var(--muted); }
+.hj-tab.pilih { background: linear-gradient(135deg, #1E3A70, #13294F); color: #fff; box-shadow: 0 2px 8px rgba(19,41,79,.25); }
+.hj-tab.pilih i { background: #FCD34D; color: #13294F; }
+.hj-kini { position: absolute; top: 5px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: #F2C200; }
+.hj-senarai { display: flex; flex-direction: column; }
+.hj-slot { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 12px; color: var(--text); text-decoration: none; }
+.hj-slot + .hj-slot { border-top: 1px solid var(--line); border-radius: 0; }
+a.hj-slot:active { background: var(--soft); }
+.hj-slot b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hj-slot .sub { display: block; font-size: 12.5px; }
+.hj-slot.lain b { color: var(--sub); }
+.hj-masa { width: 46px; flex-shrink: 0; display: flex; flex-direction: column; font-size: 14px; font-weight: 800; color: var(--acc); line-height: 1.2; }
+.hj-masa span { font-size: 12px; font-weight: 600; color: var(--sub); }
+.hj-jalur { width: 5px; align-self: stretch; border-radius: 3px; flex-shrink: 0; }
+.hj-tiada { margin: 0; padding: 14px 8px; text-align: center; }
+[data-mode="dark"] .hj-tab.pilih { background: #2A4D8F; }
