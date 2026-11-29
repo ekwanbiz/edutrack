@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '92';
+  var VERSI = '93';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3031,9 +3031,10 @@
       '<a class="list-row" href="#/laporan/' + k.id + '/kelas/' + an.tempoh + '"><span class="grow"><b style="display:block">Laporan kelas</b><span class="sub">Ringkasan + jadual semua murid</span></span>' + I.chev + '</a>' +
       '<a class="list-row" href="#/laporan/' + k.id + '/idme/' + an.tempoh + '"><span class="grow"><b style="display:block">Helaian salin ke idMe</b><span class="sub">Ikut nombor giliran: kehadiran, TP setiap Bab, cadangan TP keseluruhan, peperiksaan</span></span>' + I.chev + '</a>' +
       '<a class="list-row" href="#/laporan/' + k.id + '/murid/' + an.tempoh + '"><span class="grow"><b style="display:block">Laporan individu — semua murid</b><span class="sub">Satu halaman setiap murid (' + muridKelas(k.id).length + ' halaman)</span></span>' + I.chev + '</a>' +
-      '<span class="section-title" style="margin-top:6px">Laporan individu — pilih murid</span>' +
+      '<span class="section-title" style="margin-top:6px">Laporan individu — pilih murid</span><p class="sub" style="margin:0">Tekan nama untuk PDF. Tekan ikon kongsi di kanan untuk hantar gambar ringkasan kepada ibu bapa (WhatsApp dll.).</p>' +
       '<div class="sheet-scroll">' + muridKelas(k.id).map(function (m, i) {
-        return '<a class="list-row" href="#/laporan/' + k.id + '/murid/' + an.tempoh + '/' + m.id + '"><span class="grow" style="font-size:14px;font-weight:600">' + (m.no || i + 1) + '. ' + esc(m.nama) + '</span>' + I.chev + '</a>';
+        return '<div class="row" style="gap:6px;align-items:center"><a class="list-row grow" href="#/laporan/' + k.id + '/murid/' + an.tempoh + '/' + m.id + '"><span class="grow" style="font-size:14px;font-weight:600">' + (m.no || i + 1) + '. ' + esc(m.nama) + '</span>' + I.chev + '</a>' +
+          '<button class="icon-sm" data-act="kongsi-kelas" data-id="' + m.id + '" data-kelas="' + k.id + '" aria-label="Kongsi ringkasan ' + esc(m.nama) + ' kepada ibu bapa">' + I.share + '</button></div>';
       }).join('') + '</div>', { label: 'Laporan', tall: true });
   }
 
