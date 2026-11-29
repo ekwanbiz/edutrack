@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '49';
+  var VERSI = '50';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1915,7 +1915,6 @@
             var w = warnaTp(t, k.id);
             return '<button class="tp-btn" data-act="tp-pilih" data-tp="' + t + '" aria-pressed="' + (p.pilih === t) + '" style="background:' + w[0] + ';color:' + w[1] + '"><b>TP' + t + '</b></button>';
           }).join('') + '</div>' +
-          '<p class="sub" style="margin:0">Tekan <b>Semua TP' + p.pilih + '</b> di atas lajur untuk isi lajur itu, kemudian laras satu-satu: pilih TP, tekan petak. Tekan lagi dengan TP sama untuk kosongkan. Lajur <b>Purata TP</b> = purata dibundar.</p>' +
           '<div class="pbd-jadual"><table><thead><tr><th class="nm">Murid</th>' +
             // Versi 48 (permintaan cikgu): butang "Semua TPx" di atas setiap lajur subtopik — isi petak KOSONG lajur itu sahaja,
             // supaya TP yang sudah dilaras satu-satu tidak ditimpa. Lajur penuh → butang ✓ pudar (tidak boleh ditekan).
