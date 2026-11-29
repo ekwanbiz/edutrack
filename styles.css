@@ -548,10 +548,7 @@ input[type="date"].input { min-height: 48px; }
 .aj-sub.ya { color: var(--text); }
 .aj-tanda { width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px var(--line); }
 .aj-sub.ya .aj-tanda { background: var(--acc); color: #fff; box-shadow: none; }
-.aj-sub.akhir .aj-tanda { background: #FCD34D; color: #13294F; }
-.aj-sub.akhir { font-weight: 800; }
 .aj-tarikh { font-size: 12px; font-weight: 700; color: var(--sub); white-space: nowrap; }
-.aj-sub.akhir .aj-tarikh { color: #B45309; }
 .aj-rekod { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
 .aj-rekod:first-child { border-top: none; }
 .aj-pilih.sudah span { opacity: .55; }
@@ -640,3 +637,4 @@ button.aj-sub:active { background: var(--soft); }
 .aj-bab-bil { font-size: 13px; font-weight: 800; color: var(--sub); flex-shrink: 0; }
 .aj-bab .aj-panah { flex-shrink: 0; }
 .aj-bab button.aj-sub:last-child { margin-bottom: 6px; }
+/* Versi 86 (permintaan cikgu): semua subtopik diajar guna ✓ biru navy yang sama — tiada warna kuning/oren untuk 'terakhir'. */
