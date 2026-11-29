@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '87';
+  var VERSI = '88';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -464,7 +464,7 @@
       var h = location.hash.replace(/^#\/?/, '').split('/');
       if (h[0] === 'kelas' && h[1]) return renderKelas(h[1]);
       if (h[0] === 'notif' && h[1] && h[2]) return renderNotif(h[1], h[2]);
-      if (h[0] === 'urus' && h[1] === 'kelas' && h[2]) return renderUrusKelas(h[2]);
+      if (h[0] === 'urus' && h[1] === 'kelas' && h[2]) return renderUrusKelas(h[2], h[3]);
       if (h[0] === 'urus') return renderUrus();
       if (h[0] === 'modul' && h[1] === 'murid' && h[2]) return renderSenaraiMurid(h[2]);
       if (h[0] === 'modul' && h[1] === 'pengajaran' && h[2]) return renderPengajaran(h[2]);
@@ -1483,7 +1483,7 @@
               '<p class="sub" style="margin:0">Tekan <b>Semua hadir</b> dahulu, kemudian tekan nama murid yang tidak hadir.</p>'
             : '<p class="sub" style="margin:0">Tekan nama murid yang <b>tidak hadir</b>. Tekan lama untuk pilih sebab.</p>') +
           '<div class="ax-grid' + (ax.ada ? '' : ' belum') + '" data-ax-grid>' + gridAttendX(murid) + '</div>'
-        : '<div class="card empty"><p class="sub">Belum ada murid dalam kelas ini.</p><a class="btn" href="#/urus/kelas/' + k.id + '">Tambah murid</a></div>') +
+        : '<div class="card empty"><p class="sub">Belum ada murid dalam kelas ini.</p><a class="btn" href="#/urus/kelas/' + k.id + '/tambah">Tambah murid</a></div>') +
 
       '<span class="section-title" style="margin-top:6px">Sejarah kehadiran</span>' +
       '<div data-ax-sejarah>' + htmlSejarah() + '</div>' +
@@ -2113,7 +2113,7 @@
           '<p class="sub" style="margin:0">' + (c.mula ? 'Tekan nama murid untuk tukar <b>' + kt.ya + ' / ' + kt.tak + '</b>.' + (bk ? ' Tekan lama untuk <b>Lewat</b> atau <b>Dikecualikan</b>.' : '') : (tt.tugasan.jenis === 'buku' ? 'Tekan <b>Scan kutip buku</b> untuk scan buku yang dihantar, atau <b>Semua hantar</b> lalu tekan nama yang tidak hantar.' : 'Tekan <b>Semua siap</b>, kemudian tekan nama murid yang tidak siap.')) + '</p>' +
           (bk && tt.takHadir && Object.keys(tt.takHadir).length ? '<p class="sub" style="margin:0">' + Object.keys(tt.takHadir).length + ' murid tidak hadir pada tarikh ini (ikut Kehadiran). Jika buku mereka tidak di-scan, mereka ditanda <b>Dikecualikan</b> bila Selesai. Tekan nama untuk tukar ke <b>Hantar</b> (cth. kawan tolong hantar).</p>' : '') +
           '<div class="ax-grid' + (c.mula ? '' : ' belum') + '" data-tt-grid>' + gridTugasan(c.murid) + '</div>'
-        : '<div class="card empty"><p class="sub">Belum ada murid dalam kelas ini.</p><a class="btn" href="#/urus/kelas/' + k.id + '">Tambah murid</a></div>') +
+        : '<div class="card empty"><p class="sub">Belum ada murid dalam kelas ini.</p><a class="btn" href="#/urus/kelas/' + k.id + '/tambah">Tambah murid</a></div>') +
     '</div>';
   }
 
@@ -3379,39 +3379,50 @@
   }
 
   /* ---------- Urus kelas ---------- */
-  function renderUrusKelas(id) {
+  // Versi 88 (permintaan cikgu): Setting kelas = senarai tab; tekan satu tab untuk masuk (tiada borang terbuka serentak).
+  function renderUrusKelas(id, tab) {
     var k = cariKelas(id);
     if (!k) return go('#/urus');
-    var murid = muridKelas(k.id);
-    $app.innerHTML = '<div class="page">' +
-      '<div class="row"><a class="icon-btn" href="#/kelas/' + k.id + '" aria-label="Kembali ke ' + esc(k.nama) + '">' + I.back + '</a><div class="row" style="gap:10px">' + logo('urus', 40) + '<div><h2>Setting ' + esc(k.nama) + '</h2><span class="sub">' + esc(k.subjek || '') + '</span></div></div></div>' +
-
-      '<span class="section-title">Maklumat kelas</span>' +
-      '<form class="card stack" style="padding:16px;gap:12px" data-form="kelas-edit" data-id="' + k.id + '" novalidate>' +
+    var h = location.hash.replace(/^#\/?/, '').split('/');
+    if (!tab && h[0] === 'urus' && h[1] === 'kelas' && h[2] === id) tab = h[3] || '';
+    var murid = muridKelas(k.id), asas = '#/urus/kelas/' + k.id;
+    var judul = { maklumat: 'Maklumat kelas', tambah: 'Tambah murid', senarai: 'Senarai murid' };
+    if (!judul[tab]) tab = '';
+    var kepala = tab
+      ? '<div class="row"><a class="icon-btn" href="' + asas + '" aria-label="Kembali ke Setting">' + I.back + '</a><div><h2>' + judul[tab] + '</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</span></div></div>'
+      : '<div class="row"><a class="icon-btn" href="#/kelas/' + k.id + '" aria-label="Kembali ke ' + esc(k.nama) + '">' + I.back + '</a><div class="row" style="gap:10px">' + logo('urus', 40) + '<div><h2>Setting ' + esc(k.nama) + '</h2><span class="sub">' + esc(k.subjek || '') + '</span></div></div></div>';
+    var isi = '';
+    if (!tab) {
+      var baris = function (t, ket, nama) { return '<a class="list-item" href="' + asas + '/' + t + '"><span class="grow"><b style="display:block">' + nama + '</b><span class="sub">' + esc(ket) + '</span></span><span class="muted">' + I.chev + '</span></a>'; };
+      isi = '<div class="card list-card">' +
+        baris('maklumat', k.nama + (k.subjek ? ' · ' + k.subjek : '') + ' · TP1–' + bilTp(k.id), 'Maklumat kelas') +
+        baris('tambah', 'Tampal senarai nama', 'Tambah murid') +
+        baris('senarai', murid.length + ' murid · ubah, buang, cetak QR', 'Senarai murid') +
+      '</div>' +
+      '<button class="btn danger block" style="margin-top:14px" data-act="padam-kelas" data-id="' + k.id + '">Padam kelas ini</button>';
+    } else if (tab === 'maklumat') {
+      isi = '<form class="card stack" style="padding:16px;gap:12px" data-form="kelas-edit" data-id="' + k.id + '" novalidate>' +
         '<label class="field"><span>Nama kelas</span><input class="input" name="nama" value="' + esc(k.nama) + '" required></label>' +
         pilihSubjek(k.subjek || '') +
         '<div class="field"><span>Warna</span><div class="swatches">' + swatches(k.warna) + '</div><input type="hidden" name="warna" value="' + k.warna + '"></div>' +
         '<div class="field"><span>Bilangan TP (PBD)</span><div class="seg bil-tp" role="group" aria-label="Bilangan TP">' + [2, 3, 4, 5, 6].map(function (n) { return '<button type="button" data-act="bil-tp" data-v="' + n + '" aria-pressed="' + (bilTp(k.id) === n) + '">TP1–' + n + '</button>'; }).join('') + '</div><input type="hidden" name="bil_tp" value="' + bilTp(k.id) + '"></div>' +
         '<p class="error" data-err></p><button class="btn" type="submit">Simpan</button>' +
-      '</form>' +
-
-      '<span class="section-title">Tambah murid</span>' +
-      '<form class="card stack" style="padding:16px;gap:12px" data-form="tampal" data-id="' + k.id + '" novalidate>' +
+      '</form>';
+    } else if (tab === 'tambah') {
+      isi = '<form class="card stack" style="padding:16px;gap:12px" data-form="tampal" data-id="' + k.id + '" novalidate>' +
         '<label class="field"><span>Tampal senarai nama (satu nama setiap baris)</span><textarea class="input" name="senarai" placeholder="Adam Danial&#10;Aisyah Sofea&#10;Amirul Hakim"></textarea></label>' +
         '<p class="sub" style="margin:0">Boleh salin terus dari Excel, Google Sheet atau WhatsApp. Nombor di depan nama akan dibuang secara automatik.</p>' +
         '<p class="error" data-err></p><button class="btn" type="submit">Tambah murid</button>' +
-      '</form>' +
-
-      '<div class="between"><span class="section-title">Senarai murid (' + murid.length + ')</span>' +
-        (murid.length ? '<a class="btn ghost" href="#/cetak/' + k.id + '">Cetak sticker QR</a>' : '') + '</div>' +
-      (murid.length ? '<div class="card list-card">' + murid.map(function (m, i) {
-        return '<div class="list-item" data-murid-row="' + m.id + '"><span style="width:24px;font-size:12px;font-weight:700;color:var(--muted)">' + (m.no || i + 1) + '</span><span class="grow" style="font-weight:600">' + esc(m.nama) + '</span>' +
-          '<button class="icon-sm" data-act="edit-murid" data-id="' + m.id + '" aria-label="Ubah nama / QR ' + esc(m.nama) + '">' + I.edit + '</button>' +
-          '<button class="icon-sm" data-act="buang-murid" data-id="' + m.id + '" data-kelas="' + k.id + '" aria-label="Buang ' + esc(m.nama) + ' dari kelas">' + I.trash + '</button></div>';
-      }).join('') + '</div>' : '<p class="sub">Belum ada murid dalam kelas ini.</p>') +
-
-      '<button class="btn danger block" style="margin-top:10px" data-act="padam-kelas" data-id="' + k.id + '">Padam kelas ini</button>' +
-    '</div>';
+      '</form>';
+    } else {
+      isi = (murid.length ? '<div class="between"><span class="sub">' + murid.length + ' murid</span><a class="btn ghost" href="#/cetak/' + k.id + '">Cetak sticker QR</a></div>' +
+        '<div class="card list-card">' + murid.map(function (m, i) {
+          return '<div class="list-item" data-murid-row="' + m.id + '"><span style="width:24px;font-size:12px;font-weight:700;color:var(--muted)">' + (m.no || i + 1) + '</span><span class="grow" style="font-weight:600">' + esc(m.nama) + '</span>' +
+            '<button class="icon-sm" data-act="edit-murid" data-id="' + m.id + '" aria-label="Ubah nama / QR ' + esc(m.nama) + '">' + I.edit + '</button>' +
+            '<button class="icon-sm" data-act="buang-murid" data-id="' + m.id + '" data-kelas="' + k.id + '" aria-label="Buang ' + esc(m.nama) + ' dari kelas">' + I.trash + '</button></div>';
+        }).join('') + '</div>' : '<p class="sub">Belum ada murid dalam kelas ini.</p>');
+    }
+    $app.innerHTML = '<div class="page">' + kepala + isi + '</div>';
   }
 
   function bersihSenarai(text) {
@@ -3455,7 +3466,7 @@
     await loadData(true);
     if (!(await susunGiliran(kelasId)).error) await loadData(true);
     toast(names.length + ' murid ditambah.');
-    renderUrusKelas(kelasId);
+    go('#/urus/kelas/' + kelasId + '/senarai');
   }
 
   function editMurid(id) {
@@ -3484,7 +3495,7 @@
       if (u.error) { toast(errMsg(u.error)); return; }
       await loadData(true);
       if (!(await susunGiliran(kelasId)).error) await loadData(true);
-      if (location.hash === '#/urus/kelas/' + kelasId) renderUrusKelas(kelasId);
+      if (location.hash.indexOf('#/urus/kelas/' + kelasId) === 0) renderUrusKelas(kelasId);
     });
   }
 
@@ -3508,7 +3519,7 @@
     var list = muridKelas(k.id).map(function (m) { return { nama: m.nama, qr_token: tok[m.id] }; });
     var muka = Math.max(1, Math.ceil(list.length / 24));
     $app.innerHTML = '<div class="page">' +
-      '<div class="row"><a class="icon-btn" href="#/urus/kelas/' + k.id + '" aria-label="Kembali">' + I.back + '</a><div><h2>Cetak sticker QR</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + ' · ' + list.length + ' murid · ' + muka + ' helai A4</span></div></div>' +
+      '<div class="row"><a class="icon-btn" href="#/urus/kelas/' + k.id + '/senarai" aria-label="Kembali">' + I.back + '</a><div><h2>Cetak sticker QR</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + ' · ' + list.length + ' murid · ' + muka + ' helai A4</span></div></div>' +
       '<div class="card stack" style="padding:16px;gap:8px">' +
         '<b>Sebelum cetak</b>' +
         '<ol class="sub" style="margin:0;padding-left:18px;line-height:1.7">' +
@@ -4296,7 +4307,7 @@
       var r = await sb.from('kelas').insert({ nama: nama, subjek: subjek, warna: w }).select('id').single();
       btn.disabled = false;
       if (r.error) { err.textContent = errMsg(r.error); return; }
-      await loadData(true); closeSheet(); toast('Kelas ditambah. Masukkan senarai murid.'); go('#/urus/kelas/' + r.data.id);
+      await loadData(true); closeSheet(); toast('Kelas ditambah. Masukkan senarai murid.'); go('#/urus/kelas/' + r.data.id + '/tambah');
     },
     'kelas-edit': async function (form) {
       var err = form.querySelector('[data-err]');
@@ -4312,7 +4323,7 @@
         var rt = await sb.from('kelas_tetapan').upsert({ kelas_id: form.dataset.id, bil_tp: bil }, { onConflict: 'kelas_id' });
         if (rt.error) { err.textContent = errMsg(rt.error); return; }
       }
-      await loadData(true); toast('Maklumat kelas disimpan.'); renderUrusKelas(form.dataset.id);
+      await loadData(true); toast('Maklumat kelas disimpan.'); go('#/urus/kelas/' + form.dataset.id);
     },
     'tampal': function (form) { return tambahMurid(form.dataset.id, form); },
     'murid-edit': async function (form) {
