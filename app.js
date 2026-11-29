@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '54';
+  var VERSI = '55';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -476,6 +476,7 @@
       if (h[0] === 'cetak' && h[1]) return renderCetak(h[1]);
       if (h[0] === 'scan') return renderScan();
       if (h[0] === 'm' && h[1]) return bukaToken(h[1]);
+      if (h[0] === 'murid' && h[1] && h[2] === 'buku') return renderBukuMurid(h[1]);
       if (h[0] === 'murid' && h[1]) return renderMurid(h[1]);
       return renderHome();
     } catch (e) {
@@ -3112,7 +3113,8 @@
       '<span class="section-title">Rekod</span>' +
       '<div class="card list-card">' +
         '<div class="list-item" style="align-items:flex-start">' + logo('attendx', 36) + '<span class="grow" data-prof-hadir><b style="display:block">Kehadiran</b><span class="sub">Memuatkan…</span></span></div>' +
-        '<div class="list-item" style="align-items:flex-start">' + logo('tasktrack', 36) + '<span class="grow" data-prof-kr><b style="display:block">Buku</b><span class="sub">Memuatkan…</span></span></div>' +
+        // Versi 55 (permintaan cikgu): kotak Buku boleh ditekan → halaman homework/buku yang BELUM selesai untuk murid ini.
+        '<a class="list-item" style="align-items:flex-start;color:inherit;text-decoration:none" href="#/murid/' + m.id + '/buku">' + logo('tasktrack', 36) + '<span class="grow" data-prof-kr><b style="display:block">Buku</b><span class="sub">Memuatkan…</span></span><span class="muted" style="align-self:center">' + I.chev + '</span></a>' +
         '<div class="list-item" style="align-items:flex-start">' + logo('assessment', 36) + '<span class="grow" data-prof-as><b style="display:block">Penilaian</b><span class="sub">Memuatkan…</span></span></div>' +
       '</div>' +
       (links.length ? '<button class="btn secondary block" data-act="kongsi-murid" data-id="' + m.id + '">' + I.share + ' Kongsi ringkasan kepada ibu bapa</button>' : '') +
@@ -3125,6 +3127,63 @@
       var pilih = links.filter(function (x) { return x.k.id === S.kelasTerakhir; })[0] || links[0];
       muatTindakan(m.id, pilih.k.id);
     }
+  }
+
+  /* ---------- Buku murid (versi 55): semua homework Tidak siap + buku Tidak hantar untuk SEORANG murid ----------
+     Dibuka dari profil Murid → Rekod → Buku. Tekan Siap / Hantar → disimpan terus (boleh tanpa internet, guna peti
+     keluar yang sama dengan modul Buku), item hilang dari senarai, toast dengan Undo. */
+  async function renderBukuMurid(muridId) {
+    var m = S.murid.filter(function (x) { return x.id === muridId; })[0];
+    if (!m) return go('#/');
+    var kepala = '<div class="row"><button class="icon-btn" data-act="back" aria-label="Kembali">' + I.back + '</button><div class="row" style="gap:10px;min-width:0">' + logo('tasktrack', 40) + '<div style="min-width:0"><h2>Belum selesai</h2><span class="sub">' + esc(m.nama) + '</span></div></div></div>';
+    $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
+    var r = await sb.from('status_tugasan').select('tugasan_id,siap,ket,tugasan(id,tajuk,tarikh,tarikh_hantar,kelas_id,jenis)').eq('murid_id', muridId).eq('siap', false).limit(1000);
+    if (location.hash !== '#/murid/' + muridId + '/buku') return;
+    if (r.error) { $app.innerHTML = '<div class="page">' + kepala + '<div class="card empty"><p class="sub">' + esc(rangkaianGagal(r.error) ? 'Perlu internet untuk lihat senarai ini.' : errMsg(r.error)) + '</p></div></div>'; return; }
+    // rekod dalam telefon (belum dihantar) mengatasi pelayan
+    var luar = {}; rekodLuar('status_tugasan', function (x) { return x.murid_id === muridId; }).forEach(function (x) { luar[x.tugasan_id] = x; });
+    var item = (r.data || []).filter(function (x) {
+      if (!x.tugasan || !cariKelas(x.tugasan.kelas_id)) return false;
+      var o = luar[x.tugasan_id]; if (o) return !o.siap && o.ket !== 'kecuali';
+      return x.ket !== 'kecuali';
+    }).map(function (x) { return x.tugasan; });
+    item.sort(function (a, b) { return (a.tarikh_hantar || a.tarikh) < (b.tarikh_hantar || b.tarikh) ? 1 : -1; });
+    S.bukuMurid = { muridId: muridId, item: item, kepala: kepala };
+    lukisBukuMurid();
+  }
+  function lukisBukuMurid() {
+    var b = S.bukuMurid, banyakKelas = {};
+    b.item.forEach(function (t) { banyakKelas[t.kelas_id] = 1; });
+    var multi = Object.keys(banyakKelas).length > 1;
+    function senarai(jenis, tajuk, butang) {
+      var list = b.item.filter(function (t) { return (t.jenis === 'buku') === (jenis === 'buku'); });
+      if (!list.length) return '';
+      return '<span class="section-title">' + tajuk + ' (' + list.length + ')</span><div class="card" style="padding:4px 16px">' + list.map(function (t) {
+        var k = cariKelas(t.kelas_id);
+        return '<div class="bm-baris"><span class="grow" style="min-width:0"><b>' + esc(t.tajuk) + '</b><span class="sub">' + esc(t.tarikh_hantar ? labelBeriHantar(t) : labelTarikh(t.tarikh, true)) + (multi && k ? ' · ' + esc(k.nama + (k.subjek ? ' ' + k.subjek : '')) : '') + '</span></span>' +
+          '<button class="btn bm-btn" data-act="bm-siap" data-id="' + t.id + '">' + I.check + ' ' + butang + '</button></div>';
+      }).join('') + '</div>';
+    }
+    $app.innerHTML = '<div class="page">' + b.kepala +
+      (b.item.length
+        ? senarai('kr', 'Homework belum siap', 'Siap') + senarai('buku', 'Buku tidak hantar', 'Hantar')
+        : '<div class="card empty"><p class="sub" style="font-size:15px">✓ Tiada homework atau buku tertunggak.</p></div>') +
+    '</div>';
+  }
+  async function bmSiap(id) {
+    var b = S.bukuMurid, t = b.item.filter(function (x) { return x.id === id; })[0];
+    if (!t) return;
+    b.item = b.item.filter(function (x) { return x.id !== id; });
+    lukisBukuMurid();
+    var res = await simpanRekod('status_tugasan', [{ tugasan_id: id, murid_id: b.muridId, siap: true, ket: null }]);
+    if (S.bukuMurid !== b) return;
+    if (res.error) { b.item.push(t); lukisBukuMurid(); toast('Tidak disimpan: ' + errMsg(res.error)); return; }
+    maklumLuarTalian(res);
+    toast((t.jenis === 'buku' ? 'Hantar: ' : 'Siap: ') + t.tajuk, async function () {
+      var u = await simpanRekod('status_tugasan', [{ tugasan_id: id, murid_id: b.muridId, siap: false, ket: null }]);
+      if (u.error) { toast('Undo gagal: ' + errMsg(u.error)); return; }
+      if (S.bukuMurid === b) { b.item.push(t); b.item.sort(function (x, y) { return (x.tarikh_hantar || x.tarikh) < (y.tarikh_hantar || y.tarikh) ? 1 : -1; }); lukisBukuMurid(); }
+    });
   }
 
   /* ---------- Tindakan pantas dalam Student Profile (selepas scan QR) ---------- */
@@ -3425,6 +3484,7 @@
       if (r.error) { k.disemat = !baru; toast(errMsg(r.error)); if (list) list.innerHTML = homeList(); }
     },
     'scan': function () { go('#/scan'); },
+    'bm-siap': function (el) { bmSiap(el.dataset.id); },
     'back': function () { if ((S.langkah || 0) > 1) history.back(); else go('#/'); }, // jangan keluar dari app jika halaman ini dibuka terus
     'cetak': function () { cetakSekarang(); },
     'garis-panduan': function (el) { var w = $app.querySelector('.preview-wrap'); if (w) { w.classList.toggle('guides'); el.setAttribute('aria-pressed', String(w.classList.contains('guides'))); } },

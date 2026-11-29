@@ -490,3 +490,8 @@ input[type="date"].input { min-height: 48px; }
 .pbd-jadual .lajur-semua b { font-size: 13px; font-weight: 800; }
 .pbd-jadual .lajur-semua.penuh { background: var(--bg); color: var(--muted); font-size: 16px; box-shadow: none; }
 [data-murid-list] .list-row:last-child { border-bottom: none; }
+.bm-baris { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.bm-baris:first-child { border-top: none; }
+.bm-baris b { display: block; font-size: 15px; }
+.bm-baris .sub { display: block; font-size: 13px; }
+.bm-btn { min-height: 44px; padding: 0 14px; flex-shrink: 0; font-size: 14px; }
