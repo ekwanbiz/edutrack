@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '91';
+  var VERSI = '92';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3645,7 +3645,8 @@
         // Versi 60 (permintaan cikgu): kotak Penilaian tidak tulis apa-apa — tekan untuk baca semua (PBD + kuiz/peperiksaan).
         '<a class="list-item" style="color:inherit;text-decoration:none" href="#/murid/' + m.id + '/nilai">' + logo('assessment', 36) + '<span class="grow"><b style="display:block">Penilaian</b></span><span class="muted">' + I.chev + '</span></a>' +
       '</div>' +
-      (links.length ? '<button class="btn secondary block" data-act="kongsi-murid" data-id="' + m.id + '">' + I.share + ' Kongsi ringkasan kepada ibu bapa</button>' : '') +
+      // Versi 92 (permintaan cikgu): butang Kongsi dibuang dari profil Murid — perkongsian akan dibuat dari Report.
+      (false && links.length ? '<button class="btn secondary block" data-act="kongsi-murid" data-id="' + m.id + '">' + I.share + ' Kongsi ringkasan kepada ibu bapa</button>' : '') +
       // Versi 57 (permintaan cikgu): Catatan di bawah sekali.
       '<span class="section-title">Catatan</span>' +
       '<div class="card stack" style="padding:14px 16px;gap:10px" data-catatan-box>' +
