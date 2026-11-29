@@ -475,7 +475,7 @@ input[type="date"].input { min-height: 48px; }
 .pbd-jadual th, .pbd-jadual td { border-bottom: 1px solid var(--line); padding: 4px; text-align: center; }
 .pbd-jadual tr:last-child th, .pbd-jadual tr:last-child td { border-bottom: none; }
 .pbd-jadual thead th { position: sticky; top: 0; background: var(--card); font-size: 13px; font-weight: 800; color: var(--sub); padding: 10px 4px; z-index: 1; }
-.pbd-jadual thead th a { display: block; min-width: 44px; padding: 6px 4px; border-radius: 10px; background: var(--tint); color: var(--acc); text-decoration: none; }
+.pbd-jadual thead th a { display: block; min-width: 44px; padding: 6px 4px; border-radius: 10px; background: var(--tint-now); color: var(--acc); text-decoration: none; }
 .pbd-jadual .nm { position: sticky; left: 0; z-index: 2; background: var(--card); text-align: left; min-width: 118px; max-width: 132px; padding: 6px 8px; font-size: 13px; font-weight: 700; line-height: 1.25; border-right: 1px solid var(--line); }
 .pbd-jadual thead .nm { z-index: 3; }
 .pbd-jadual .nm .ax-no { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--muted); margin-right: 4px; }

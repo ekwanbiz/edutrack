@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '45';
+  var VERSI = '46';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1792,8 +1792,9 @@
     var n = bilTp(kelasId), i = n >= 6 ? t : Math.round(1 + (t - 1) * 5 / (n - 1));
     return TP_WARNA[Math.min(6, Math.max(1, i))];
   }
-  /* TP ialah skala naik: satu warna, cerah (TP1) ke gelap (TP6). Label TP sentiasa ditulis. */
-  var TP_WARNA = { 1: ['#EDE9FE', '#4C1D95'], 2: ['#DDD6FE', '#4C1D95'], 3: ['#C4B5FD', '#3B0764'], 4: ['#8B5CF6', '#FFFFFF'], 5: ['#6D28D9', '#FFFFFF'], 6: ['#4C1D95', '#FFFFFF'] };
+  /* Versi 46 (pilihan cikgu): TP1 merah -> TP6 hijau, warna lembut + nombor gelap (kontras >= 5:1).
+     Label TP sentiasa ditulis, jadi guru rabun warna merah-hijau masih boleh baca. */
+  var TP_WARNA = { 1: ['#FCA5A5', '#7F1D1D'], 2: ['#FED7AA', '#7C2D12'], 3: ['#FDE68A', '#713F12'], 4: ['#D9F99D', '#365314'], 5: ['#86EFAC', '#14532D'], 6: ['#15803D', '#FFFFFF'] };
   var JENIS = { kuiz: 'Kuiz', peperiksaan: 'Peperiksaan' };
   function subjekKunci(k) { return String((k && k.subjek) || '').trim().toLowerCase(); }
   function nomb(n) { n = Number(n); return Math.round(n * 10) / 10 + ''; }
@@ -2448,7 +2449,7 @@
     // PBD: bar bertindan setiap Bab
     var bab = [], ikut = {};
     an.pbd.forEach(function (r) { if (!ikut[r.item_id]) { ikut[r.item_id] = { tajuk: r.tajuk, tp: {}, jum: 0 }; bab.push(ikut[r.item_id]); } ikut[r.item_id].tp[r.tp] = r.bil; ikut[r.item_id].jum += r.bil; });
-    var cartaPbd = bab.length ? '<div class="an-legend">' + senaraiTp(k.id).map(function (t) { return '<span><i style="background:' + warnaTp(t, k.id)[0] + (t === 1 ? ';box-shadow:inset 0 0 0 1px #C4B5FD' : '') + '"></i>TP' + t + '</span>'; }).join('') + '</div>' +
+    var cartaPbd = bab.length ? '<div class="an-legend">' + senaraiTp(k.id).map(function (t) { return '<span><i style="background:' + warnaTp(t, k.id)[0] + '"></i>TP' + t + '</span>'; }).join('') + '</div>' +
       bab.map(function (b) {
         return '<div class="an-hrow"><div class="between"><span class="an-hl">' + esc(b.tajuk) + '</span><span class="an-hv">' + b.jum + ' murid</span></div><div class="an-stack">' +
           [1, 2, 3, 4, 5, 6].filter(function (t) { return b.tp[t]; }).map(function (t) {
@@ -3336,7 +3337,7 @@
 
   async function muatAsMurid(muridId) {
     var res = await Promise.all([
-      sb.from('pbd_tp').select('tp,pbd_item(tajuk,urutan,subjek)').eq('murid_id', muridId).limit(1000),
+      sb.from('pbd_tp').select('tp,kelas_id,pbd_item(tajuk,urutan,subjek)').eq('murid_id', muridId).limit(1000),
       sb.from('markah').select('markah,penilaian(tajuk,markah_penuh,tarikh,jenis)').eq('murid_id', muridId).limit(1000)
     ]);
     var el = $app.querySelector('[data-prof-as]');
@@ -3348,7 +3349,7 @@
     if (!tp.length && !mk.length) { el.innerHTML = '<b style="display:block">Penilaian</b><span class="sub">Belum ada rekod PBD atau markah.</span>'; return; }
     el.innerHTML = '<b style="display:block">Penilaian</b>' +
       (tp.length ? '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">' + tp.map(function (x) {
-        var w = TP_WARNA[x.tp];
+        var w = warnaTp(x.tp, x.kelas_id);
         return '<span class="chip" style="background:' + w[0] + ';color:' + w[1] + '" title="' + esc(x.pbd_item.tajuk) + '">' + esc(x.pbd_item.tajuk.length > 22 ? x.pbd_item.tajuk.slice(0, 21) + '…' : x.pbd_item.tajuk) + ' · TP' + x.tp + '</span>';
       }).join('') + '</div>' : '') +
       (mk.length ? '<span class="sub" style="display:block;margin-top:6px">' + mk.slice(0, 5).map(function (x) {
