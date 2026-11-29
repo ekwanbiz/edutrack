@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '59';
+  var VERSI = '60';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -478,6 +478,7 @@
       if (h[0] === 'm' && h[1]) return bukaToken(h[1]);
       if (h[0] === 'murid' && h[1] && h[2] === 'buku') return renderBukuMurid(h[1]);
       if (h[0] === 'murid' && h[1] && h[2] === 'hadir') return renderHadirMurid(h[1]);
+      if (h[0] === 'murid' && h[1] && h[2] === 'nilai') return renderNilaiMurid(h[1]);
       if (h[0] === 'murid' && h[1]) return renderMurid(h[1]);
       return renderHome();
     } catch (e) {
@@ -3113,7 +3114,8 @@
         '<a class="list-item" style="align-items:flex-start;color:inherit;text-decoration:none" href="#/murid/' + m.id + '/hadir">' + logo('attendx', 36) + '<span class="grow" data-prof-hadir><b style="display:block">Kehadiran</b><span class="sub">Memuatkan…</span></span><span class="muted" style="align-self:center">' + I.chev + '</span></a>' +
         // Versi 55 (permintaan cikgu): kotak Buku boleh ditekan → halaman homework/buku yang BELUM selesai untuk murid ini.
         '<a class="list-item" style="align-items:flex-start;color:inherit;text-decoration:none" href="#/murid/' + m.id + '/buku">' + logo('tasktrack', 36) + '<span class="grow" data-prof-kr><b style="display:block">Buku</b><span class="sub">Memuatkan…</span></span><span class="muted" style="align-self:center">' + I.chev + '</span></a>' +
-        '<div class="list-item" style="align-items:flex-start">' + logo('assessment', 36) + '<span class="grow" data-prof-as><b style="display:block">Penilaian</b><span class="sub">Memuatkan…</span></span></div>' +
+        // Versi 60 (permintaan cikgu): kotak Penilaian tidak tulis apa-apa — tekan untuk baca semua (PBD + kuiz/peperiksaan).
+        '<a class="list-item" style="color:inherit;text-decoration:none" href="#/murid/' + m.id + '/nilai">' + logo('assessment', 36) + '<span class="grow"><b style="display:block">Penilaian</b></span><span class="muted">' + I.chev + '</span></a>' +
       '</div>' +
       (links.length ? '<button class="btn secondary block" data-act="kongsi-murid" data-id="' + m.id + '">' + I.share + ' Kongsi ringkasan kepada ibu bapa</button>' : '') +
       // Versi 57 (permintaan cikgu): Catatan di bawah sekali.
@@ -3125,8 +3127,49 @@
     '</div>';
     muatHadirMurid(m.id, links);
     muatKrMurid(m.id, links);
-    muatAsMurid(m.id);
     muatCatatan(m.id);
+  }
+
+  /* ---------- Penilaian murid (versi 60): PBD (TP Bab + TP setiap subtopik) dan kuiz/peperiksaan, ikut kelas ----------
+     Dibuka dari profil Murid → Rekod → Penilaian. Baca sahaja; untuk ubah guna modul Penilaian. */
+  async function renderNilaiMurid(muridId) {
+    var m = S.murid.filter(function (x) { return x.id === muridId; })[0];
+    if (!m) return go('#/');
+    var kepala = '<div class="row"><button class="icon-btn" data-act="back" aria-label="Kembali">' + I.back + '</button><div class="row" style="gap:10px;min-width:0">' + logo('assessment', 40) + '<div style="min-width:0"><h2>Penilaian</h2><span class="sub">' + esc(m.nama) + '</span></div></div></div>';
+    $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
+    var res = await Promise.all([
+      sb.from('pbd_tp').select('item_id,tp,kelas_id,pbd_item(tajuk,urutan)').eq('murid_id', muridId).limit(1000),
+      sb.from('pbd_tp_sub').select('tp,kelas_id,pbd_sub(tajuk,urutan,item_id)').eq('murid_id', muridId).limit(2000),
+      sb.from('markah').select('markah,penilaian(tajuk,markah_penuh,tarikh,jenis,kelas_id)').eq('murid_id', muridId).limit(1000),
+      muatGred()
+    ]);
+    if (location.hash !== '#/murid/' + muridId + '/nilai') return;
+    var e = res[0].error || res[1].error || res[2].error;
+    if (e) { $app.innerHTML = '<div class="page">' + kepala + '<div class="card empty"><p class="sub">' + esc(rangkaianGagal(e) ? 'Perlu internet untuk lihat rekod ini.' : errMsg(e)) + '</p></div></div>'; return; }
+    var bab = (res[0].data || []).filter(function (x) { return x.pbd_item && cariKelas(x.kelas_id); });
+    var sub = (res[1].data || []).filter(function (x) { return x.pbd_sub && cariKelas(x.kelas_id); });
+    var mk = (res[2].data || []).filter(function (x) { return x.penilaian && cariKelas(x.penilaian.kelas_id); });
+    var kelasIds = [];
+    bab.forEach(function (x) { if (kelasIds.indexOf(x.kelas_id) < 0) kelasIds.push(x.kelas_id); });
+    mk.forEach(function (x) { if (kelasIds.indexOf(x.penilaian.kelas_id) < 0) kelasIds.push(x.penilaian.kelas_id); });
+    function cip(tp, kid) { var w = warnaTp(tp, kid); return '<span class="nm-tp" style="background:' + w[0] + ';color:' + w[1] + '">TP' + tp + '</span>'; }
+    var html = kelasIds.map(function (kid) {
+      var k = cariKelas(kid);
+      var b = bab.filter(function (x) { return x.kelas_id === kid; }).sort(function (x, y) { return x.pbd_item.urutan - y.pbd_item.urutan; });
+      var n = mk.filter(function (x) { return x.penilaian.kelas_id === kid; }).sort(function (x, y) { return x.penilaian.tarikh < y.penilaian.tarikh ? 1 : -1; });
+      var pbd = b.length ? '<span class="section-title">PBD</span>' + b.map(function (x) {
+        var s2 = sub.filter(function (y) { return y.kelas_id === kid && y.pbd_sub.item_id === x.item_id; }).sort(function (p, q) { return p.pbd_sub.urutan - q.pbd_sub.urutan; });
+        return '<div class="nm-bab"><div class="nm-baris"><b>' + esc(x.pbd_item.tajuk) + '</b>' + cip(x.tp, kid) + '</div>' +
+          s2.map(function (y) { return '<div class="nm-baris nm-sub"><span>' + esc(y.pbd_sub.tajuk) + '</span>' + cip(y.tp, kid) + '</div>'; }).join('') + '</div>';
+      }).join('') : '';
+      var nilai = n.length ? '<span class="section-title">Kuiz &amp; peperiksaan</span>' + n.map(function (x) {
+        var p = x.penilaian, pc = Math.round(x.markah / p.markah_penuh * 100), g = S.gred ? gredUntuk(pc) : '';
+        return '<div class="nm-baris"><span style="min-width:0"><b style="display:block">' + esc(p.tajuk) + '</b><span class="sub">' + (p.jenis === 'kuiz' ? 'Kuiz' : 'Peperiksaan') + ' · ' + esc(tarikhPendek(p.tarikh)) + '</span></span>' +
+          '<span style="text-align:right;flex-shrink:0"><b>' + nomb(x.markah) + '/' + nomb(p.markah_penuh) + '</b><span class="sub" style="display:block">' + pc + '%' + (g ? ' · ' + esc(g) : '') + '</span></span></div>';
+      }).join('') : '';
+      return '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</b>' + pbd + nilai + '</div>';
+    }).join('');
+    $app.innerHTML = '<div class="page">' + kepala + (html || '<div class="card empty"><p class="sub">Belum ada rekod PBD atau markah.</p></div>') + '</div>';
   }
 
   /* ---------- Kehadiran murid (versi 59): semua tarikh tidak hadir + sebab, ikut kelas & bulan ----------
