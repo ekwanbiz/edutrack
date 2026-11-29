@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '86';
+  var VERSI = '87';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -2337,7 +2337,22 @@
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'assessment', 'PBD', '#/modul/assessment/' + k.id + '/pbd') + '<p class="sub">Memuatkan…</p></div>';
     // Versi 44: eviden & TP hanya pada subtopik. Halaman Bab = senarai subtopik + ringkasan setiap subtopik.
     // Versi 62 (permintaan cikgu): fungsi Eviden dibuang — tiada lagi bacaan jadual eviden.
-    var qEv = subId ? { data: [], error: null } : sb.from('pbd_tp_sub').select('sub_id,murid_id,tp').eq('kelas_id', k.id);
+    // Versi 87: TP subtopik dimuat HANYA untuk subtopik Bab ini, dan berhalaman (had 1000 baris Supabase) —
+    // sebelum ini semua TP kelas dimuat sekali, jadi petak jadi kosong bila lebih 1000 baris.
+    var qEv = subId ? { data: [], error: null } : (async function () {
+      var sr = await sb.from('pbd_sub').select('id').eq('item_id', itemId);
+      if (sr.error) return sr;
+      var ids = (sr.data || []).map(function (x) { return x.id; }), semua = [];
+      if (!ids.length) return { data: [], error: null };
+      for (var dari = 0; ; dari += 1000) {
+        var tr = await sb.from('pbd_tp_sub').select('sub_id,murid_id,tp').eq('kelas_id', k.id).in('sub_id', ids)
+          .order('sub_id').order('murid_id').range(dari, dari + 999);
+        if (tr.error) return tr;
+        semua = semua.concat(tr.data || []);
+        if (!tr.data || tr.data.length < 1000) break;
+      }
+      return { data: semua, error: null };
+    })();
     var res = await Promise.all([
       sb.from('pbd_item').select('id,tajuk,subjek').eq('id', itemId).maybeSingle(),
       subId ? sb.from('pbd_tp_sub').select('murid_id,tp').eq('sub_id', subId).eq('kelas_id', k.id)
