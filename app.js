@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '62';
+  var VERSI = '63';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -2839,10 +2839,33 @@
       }).join('') + '</div>' : '<p class="sub">Belum ada kelas.</p>') +
       '<span class="section-title">Data saya</span>' +
       '<div class="card stack" style="padding:16px;gap:10px"><b>Muat turun semua data</b><span class="sub">Satu fail CSV (boleh dibuka dengan Excel atau Google Sheets) mengandungi semua murid, kehadiran, homework, TP dan markah anda. Simpan sebagai salinan pendua, contohnya sebulan sekali.</span><button class="btn secondary" data-act="eksport-csv">' + I.download + ' Muat turun CSV</button></div>' +
-      (admin ? '<span class="section-title">Admin</span><div class="card stack" style="padding:16px;gap:12px" data-admin-kod><span class="sub">Memuatkan kod…</span></div><div class="card list-card" data-admin-guru><div class="list-item sub">Memuatkan senarai guru…</div></div>' : '') +
+      (admin ? '<span class="section-title">Admin</span><div class="card stack" style="padding:16px;gap:12px" data-admin-ruang><span class="sub">Memuatkan penggunaan…</span></div><div class="card stack" style="padding:16px;gap:12px" data-admin-kod><span class="sub">Memuatkan kod…</span></div><div class="card list-card" data-admin-guru><div class="list-item sub">Memuatkan senarai guru…</div></div>' : '') +
     '</div>';
     $app.querySelector('.page').insertAdjacentHTML('beforeend', '<p class="sub" style="text-align:center;margin:8px 0 0">RP e-Class versi ' + VERSI + '</p>');
-    if (admin) { muatKod(); muatGuru(); }
+    if (admin) { muatRuang(); muatKod(); muatGuru(); }
+  }
+
+  // Versi 63 (permintaan cikgu): meter penggunaan — admin tahu bila perlu naik taraf pelan Supabase.
+  // Had pelan percuma: pangkalan data 500 MB. Hijau < 70%, kuning 70–89% (bersedia), merah ≥ 90% (naik taraf sekarang).
+  // Bila penuh, pangkalan data jadi "baca sahaja" — guru tidak boleh simpan rekod baharu.
+  var HAD_DB = 500 * 1024 * 1024, HAD_GURU = 20;
+  async function muatRuang() {
+    var box = $app.querySelector('[data-admin-ruang]');
+    if (!box) return;
+    var r = await sb.rpc('guna_ruang');
+    if (!$app.querySelector('[data-admin-ruang]')) return;
+    if (r.error) { box.innerHTML = '<p class="error" style="margin:0">' + esc(errMsg(r.error)) + '</p>'; return; }
+    var d = r.data, pct = Math.min(100, Math.round(d.db_bait / HAD_DB * 100)), mb = Math.round(d.db_bait / 1048576);
+    var tahap = pct >= 90 ? { w: 'var(--danger)', bg: '#FEE2E2', t: '⚠ Naik taraf', n: 'Ruang hampir penuh. Bila penuh, guru tidak boleh simpan rekod baharu. Naik taraf ke pelan Pro di supabase.com (Billing).' }
+              : pct >= 70 ? { w: '#B45309', bg: '#FEF3C7', t: '● Bersedia naik taraf', n: 'Ruang semakin penuh. Rancang naik taraf ke pelan Pro dalam masa terdekat, atau arkib data tahun lepas.' }
+              : { w: 'var(--ok)', bg: '#D1FAE5', t: '✓ Selamat', n: 'Pelan percuma masih mencukupi.' };
+    var guruTinggi = d.guru_lulus >= HAD_GURU;
+    box.innerHTML = '<div class="between"><b>Penggunaan sistem</b><span class="meter-tahap" style="background:' + tahap.bg + ';color:' + tahap.w + '">' + tahap.t + '</span></div>' +
+      '<div><div class="between sub" style="margin-bottom:6px"><span>Pangkalan data</span><b style="color:var(--text)">' + mb + ' / 500 MB (' + pct + '%)</b></div>' +
+        '<div class="meter"><span style="width:' + Math.max(pct, 2) + '%;background:' + tahap.w + '"></span></div></div>' +
+      '<div class="between sub"><span>Guru aktif (lulus)</span><b style="color:' + (guruTinggi ? '#B45309' : 'var(--text)') + '">' + d.guru_lulus + ' / ~' + HAD_GURU + '</b></div>' +
+      '<div class="between sub"><span>Murid · rekod</span><b style="color:var(--text)">' + d.murid + ' · ' + Number(d.rekod).toLocaleString('ms-MY') + '</b></div>' +
+      '<p class="sub" style="margin:0">' + tahap.n + (guruTinggi && pct < 70 ? ' Bilangan guru sudah melebihi anggaran pelan percuma — pantau meter ini setiap bulan.' : '') + '</p>';
   }
 
   async function muatKod() {
