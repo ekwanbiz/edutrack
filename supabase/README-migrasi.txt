@@ -34,3 +34,13 @@ Migrasi: pbd_subtopik_eviden (jadual baharu sahaja; jadual sedia ada tidak diuba
 - storage bucket 'eviden': peribadi, had 1 MB, image/jpeg|webp|png; polisi baca/tambah/padam folder sendiri sahaja
 - App padam fail storan dahulu (buangFailEviden) sebelum padam subtopik / Bab / kelas (cascade pangkalan data tidak padam fail)
 Ujian (DO block, dibatalkan dengan RAISE): 15/15 lulus.
+
+== Versi 44 (29 Nov 2026): TP ikut subtopik sahaja + bilangan TP setiap kelas ==
+Migrasi: tp_ikut_subtopik (keputusan cikgu: purata dibundar; kira semula semua sekarang)
+- pbd_tp_sandaran: salinan 27 TP Bab lama (sebelum dikira semula); RLS tanpa polisi (tiada akses app)
+- kelas_tetapan (kelas_id PK, bil_tp 2-6 lalai 6) + RLS
+- kira_tp_bab(item, murid, kelas): pbd_tp = round(avg(TP subtopik)); tiada → dipadam
+- trigger pbd_tp_sub (selepas tambah/ubah/padam) → kira_tp_bab; sebelum tambah/ubah → TP <= bil_tp (TP_MELEBIHI_HAD)
+- trigger pbd_sub sebelum padam → padam TP subtopiknya dahulu (TP Bab dikira semula)
+- pbd_tp dikosongkan & dikira semula daripada 56 TP subtopik → 28 TP Bab (28/28 sepadan)
+Ujian (DO block, dibatalkan): 3.5→4, 2.5→3, padam subtopik / TP → dikira semula / dipadam; kelas 4 TP: TP5 disekat; sandaran disekat untuk guru.

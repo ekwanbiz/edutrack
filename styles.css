@@ -466,3 +466,6 @@ input[type="date"].input { min-height: 48px; }
 .ev-gambar img { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 10px; background: var(--bg); }
 .ev-nota { margin: 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 [hidden] { display: none !important; }
+/* ---------- Versi 44: bilangan TP ikut kelas ---------- */
+.tp-pilih { grid-template-columns: repeat(var(--bil, 6), minmax(0, 1fr)); }
+.seg.bil-tp button { padding: 8px 2px; font-size: 13px; }
