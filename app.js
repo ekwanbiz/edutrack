@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '64';
+  var VERSI = '65';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -41,7 +41,7 @@
 
   function applyTheme() {
     var root = document.documentElement;
-    var tema = pref.get('tema', 'rp');
+    var tema = 'rp'; // versi 65 (permintaan cikgu): pilihan tema dibuang — semua guru guna warna sekolah (navy & kuning)
     var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     var mod = pref.get('mod', sysDark ? 'dark' : 'light');
     root.dataset.theme = tema;
@@ -639,7 +639,6 @@
       '<div class="brand"><span class="brand-mark">' + I.mark + '</span><span class="brand-name">RP <b>e-Class</b></span></div>' +
       '<div class="row" style="gap:8px">' +
         '<button class="icon-btn" data-act="mod" title="Mod cerah / gelap" aria-label="' + (isMod('dark') ? 'Tukar ke mod cerah' : 'Tukar ke mod gelap') + '">' + (isMod('dark') ? I.sun : I.moon) + '</button>' +
-        '<button class="icon-btn" data-act="tema" title="Pilih tema warna" aria-label="Pilih tema">' + I.palette + '</button>' +
         '<a class="avatar-btn" href="#/urus" aria-label="Akaun saya" title="Akaun saya">' + esc(inisial(S.profil.nama)) + '</a>' +
       '</div></div>';
   }
