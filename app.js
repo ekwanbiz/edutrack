@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '52';
+  var VERSI = '53';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -802,7 +802,7 @@
           '<div class="grow stack" style="gap:6px"><h1>' + esc(k.nama) + '</h1><div class="row" style="gap:6px;flex-wrap:wrap">' +
             (k.subjek ? '<span class="chip pill">' + esc(k.subjek) + '</span>' : '') +
             '<button class="chip pill-btn" data-act="senarai-murid" data-id="' + k.id + '">' + bil + ' murid ' + I.chev.replace('width="18" height="18"', 'width="12" height="12"') + '</button></div></div>' +
-          '<button class="banner-btn" data-act="senarai-murid" data-id="' + k.id + '" data-cari="1" aria-label="Cari murid dalam kelas ini">' + I.search + '</button>' +
+          // Versi 53 (permintaan cikgu): butang carian bulat di kanan banner dibuang. Cari murid masih melalui cip "n murid" (senarai ada kotak carian).
         '</div>' +
       '</div>' +
       '<div class="notif-bar" data-notif hidden></div>' +
