@@ -520,3 +520,8 @@ input[type="date"].input { min-height: 48px; }
 .app-bar .icon-btn { width: 40px; height: 40px; background: rgba(255,255,255,.12); box-shadow: none; color: #fff; }
 .app-bar .avatar-btn { width: 40px; height: 40px; background: #FCD34D; color: #13294F; }
 [data-mode="dark"] .app-bar { background: #0F1C36; }
+.nf-kad { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.nf-atas { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.nf-nama { display: flex; align-items: center; gap: 10px; border: none; background: none; padding: 0; text-align: left; min-width: 0; font-size: 15px; }
+.nf-butir { border-top: 1px solid var(--line); padding-top: 4px; }
+.nf-tarikh { font-size: 14px; font-weight: 600; min-width: 0; }

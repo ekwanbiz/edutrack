@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '67';
+  var VERSI = '68';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -458,6 +458,7 @@
       await loadData();
       var h = location.hash.replace(/^#\/?/, '').split('/');
       if (h[0] === 'kelas' && h[1]) return renderKelas(h[1]);
+      if (h[0] === 'notif' && h[1] && h[2]) return renderNotif(h[1], h[2]);
       if (h[0] === 'urus' && h[1] === 'kelas' && h[2]) return renderUrusKelas(h[2]);
       if (h[0] === 'urus') return renderUrus();
       if (h[0] === 'modul' && h[1] === 'murid' && h[2]) return renderSenaraiMurid(h[2]);
@@ -885,27 +886,66 @@
     var w = TAHAP[t];
     return '<span class="chip" style="background:' + w.bg + ';color:' + w.no + '" title="' + w.kata + '">' + w.ikon + ' ' + teks + '</span>';
   }
-  function sheetNotif(kelasId, jenis) {
+  // Versi 68 (permintaan cikgu): kotak notifikasi → HALAMAN penuh bagi jenis itu (dahulu panel naik dari bawah),
+  // dengan butiran setiap murid: Tak hadir = bilangan hari + setiap tarikh & sebab; Homework / Buku = tajuk yang
+  // belum selesai; TP1/TP2 = Bab dengan TP rendah. Butang Tangani kekal.
+  var NOTIF_MODUL = { lama: ['attendx', 'Kehadiran'], kr: ['tasktrack', 'Homework'], buku: ['tasktrack', 'Kutip buku'], tp: ['assessment', 'Penilaian'] };
+  function sheetNotif(kelasId, jenis) { go('#/notif/' + kelasId + '/' + jenis); }
+  async function renderNotif(kelasId, jenis) {
     var n = NOTIF.filter(function (x) { return x.id === jenis; })[0], k = cariKelas(kelasId);
-    var v = (S.notif && S.notif.kelasId === kelasId && S.notif[jenis]) || { aktif: {}, senyap: {} };
+    if (!n || !k) return go('#/');
+    var mod = NOTIF_MODUL[jenis], hash = location.hash;
+    var kepala = kepalaModul(k, mod[0], n.label, '#/kelas/' + k.id);
+    $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
+    S.kelasTerakhir = kelasId;
+    await muatNotif(kelasId);
+    if (location.hash !== hash) return;
+    var v = (S.notif && S.notif[jenis]) || { aktif: {}, senyap: {} };
     var susun = function (o) { return muridKelas(kelasId).filter(function (m) { return o[m.id]; }).sort(function (a, b) { return o[b.id].t - o[a.id].t || o[b.id].bil - o[a.id].bil || bandingNama(a, b); }); };
-    var aktif = susun(v.aktif), senyap = susun(v.senyap);
+    var aktif = susun(v.aktif), senyap = susun(v.senyap), ids = aktif.map(function (m) { return m.id; }), info = {};
+    // butiran setiap murid
+    if (ids.length) {
+      if (jenis === 'lama') {
+        var rh = await sb.from('kehadiran').select('murid_id,tarikh,hadir,sebab').eq('kelas_id', kelasId).in('murid_id', ids).order('tarikh', { ascending: false }).limit(3000);
+        var habis = {};
+        (rh.data || []).forEach(function (x) {
+          if (habis[x.murid_id]) return;
+          if (x.hadir) { habis[x.murid_id] = true; return; }
+          (info[x.murid_id] = info[x.murid_id] || []).push('<span class="nf-tarikh">' + esc(tarikhPendek(x.tarikh)) + '</span><span class="hm-sebab' + (x.sebab ? '' : ' kosong') + '">' + esc(x.sebab || 'Tiada sebab') + '</span>');
+        });
+      } else if (jenis === 'kr' || jenis === 'buku') {
+        var rt = await sb.from('status_tugasan').select('murid_id,ket,tugasan!inner(tajuk,tarikh,tarikh_hantar,jenis,kelas_id)').eq('siap', false).in('murid_id', ids).eq('tugasan.kelas_id', kelasId).eq('tugasan.jenis', jenis).limit(3000);
+        (rt.data || []).filter(function (x) { return x.ket !== 'kecuali'; }).sort(function (a, b) { return a.tugasan.tarikh < b.tugasan.tarikh ? 1 : -1; }).forEach(function (x) {
+          var t = x.tugasan;
+          (info[x.murid_id] = info[x.murid_id] || []).push('<span class="nf-tarikh">' + esc(t.tajuk) + '</span><span class="sub">' + esc(t.tarikh_hantar ? 'Hantar ' + tarikhPendek(t.tarikh_hantar) : tarikhPendek(t.tarikh)) + '</span>');
+        });
+      } else if (jenis === 'tp') {
+        var rp = await sb.from('pbd_tp').select('murid_id,tp,pbd_item(tajuk,urutan)').eq('kelas_id', kelasId).lte('tp', 2).in('murid_id', ids).limit(3000);
+        (rp.data || []).filter(function (x) { return x.pbd_item; }).sort(function (a, b) { return a.pbd_item.urutan - b.pbd_item.urutan; }).forEach(function (x) {
+          var w = warnaTp(x.tp, kelasId);
+          (info[x.murid_id] = info[x.murid_id] || []).push('<span class="nf-tarikh">' + esc(x.pbd_item.tajuk) + '</span><span class="nm-tp" style="background:' + w[0] + ';color:' + w[1] + '">TP' + x.tp + '</span>');
+        });
+      }
+      if (location.hash !== hash) return;
+    }
     var petunjuk = '<span class="sub">' + TAHAP.map(function (w, i) { return w.ikon + ' ' + w.kata + ' ' + n.had[i] + (n.ikutMurid ? '' : ' murid'); }).join(' · ') + (n.ikutMurid ? ' ' + n.unit : '') + '</span>';
-    var baris = function (m) {
-      var x = v.aktif[m.id], w = TAHAP[x.t];
-      return '<div class="notif-row"><button class="list-row" data-act="profil-murid" data-id="' + m.id + '"><span class="murid-av" style="width:36px;height:36px;font-size:13px;background:' + w.bg + ';color:' + w.no + '">' + esc(inisial(m.nama)) + '</span><span class="grow" style="font-size:15px;font-weight:600">' + esc(m.nama) + '</span>' + cipTahap(x.t, x.bil + ' ' + n.unit) + '</button>' +
-        '<button class="btn secondary tangani-btn" data-act="tangani" data-jenis="' + jenis + '" data-id="' + kelasId + '" data-murid="' + m.id + '">Tangani</button></div>';
+    var kad = function (m) {
+      var x = v.aktif[m.id], w = TAHAP[x.t], d = info[m.id] || [];
+      return '<div class="card nf-kad">' +
+        '<div class="nf-atas"><button class="nf-nama" data-act="profil-murid" data-id="' + m.id + '"><span class="murid-av" style="width:36px;height:36px;font-size:13px;background:' + w.bg + ';color:' + w.no + '">' + esc(inisial(m.nama)) + '</span><b>' + esc(m.nama) + '</b></button>' + cipTahap(x.t, x.bil + ' ' + n.unit) + '</div>' +
+        (d.length ? '<div class="nf-butir">' + d.map(function (h) { return '<div class="hm-baris">' + h + '</div>'; }).join('') + '</div>' : '') +
+        '<button class="btn secondary block" style="min-height:40px;font-size:14px" data-act="tangani" data-jenis="' + jenis + '" data-id="' + kelasId + '" data-murid="' + m.id + '">Tangani</button>' +
+      '</div>';
     };
     var barisSenyap = function (m) {
       var x = v.senyap[m.id];
       return '<button class="list-row senyap" data-act="profil-murid" data-id="' + m.id + '"><span class="murid-av" style="width:36px;height:36px;font-size:13px;background:var(--soft);color:var(--muted)">' + esc(inisial(m.nama)) + '</span><span class="grow"><b style="display:block;font-size:14px">' + esc(m.nama) + '</b><span class="sub">✓ ' + esc(x.rekod.tindakan) + ' · senyap hingga ' + labelTarikh(x.rekod.tunda_hingga) + '</span></span><span class="chip" style="background:var(--soft);color:var(--muted)">' + x.bil + ' ' + n.unit + '</span></button>';
     };
-    openSheet('<div class="between"><h2>' + n.label + '</h2><button class="icon-sm" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
-      '<p class="sub" style="margin:0">' + esc(k ? k.nama : '') + ' · ' + n.nota + '</p>' + petunjuk +
-      '<div class="sheet-scroll">' + (aktif.length ? aktif.map(baris).join('') : '<p class="sub" style="padding:12px 2px">Tiada murid yang perlu ditangani.</p>') +
-        (senyap.length ? '<span class="section-title" style="margin-top:12px">Sudah ditangani (' + senyap.length + ')</span>' + senyap.map(barisSenyap).join('') : '') +
-      '</div>',
-      { label: n.label });
+    $app.innerHTML = '<div class="page">' + kepala +
+      '<p class="sub" style="margin:0">' + n.nota + '</p>' + petunjuk +
+      (aktif.length ? aktif.map(kad).join('') : '<div class="card empty"><p class="sub">✓ Tiada murid yang perlu ditangani.</p></div>') +
+      (senyap.length ? '<span class="section-title">Sudah ditangani (' + senyap.length + ')</span><div class="card" style="padding:4px 14px">' + senyap.map(barisSenyap).join('') + '</div>' : '') +
+    '</div>';
   }
 
   var PILIH_TINDAKAN = ['Hubungi ibu bapa', 'Bercakap dengan murid', 'Rujuk guru kelas / kaunselor', 'Bimbingan / kelas tambahan', 'Lain-lain'];
@@ -914,7 +954,7 @@
     var x = S.notif && S.notif[jenis] && S.notif[jenis].aktif[muridId];
     if (!n || !m || !x) return;
     openSheet('<form class="stack" style="gap:12px" data-form="tangani" data-id="' + kelasId + '" data-jenis="' + jenis + '" data-murid="' + muridId + '" data-tahap="' + x.t + '" data-bil="' + x.bil + '" novalidate>' +
-      '<div class="between"><h2>Tangani</h2><button class="icon-sm" type="button" data-act="notif" data-jenis="' + jenis + '" data-id="' + kelasId + '" aria-label="Kembali ke senarai">' + I.close + '</button></div>' +
+      '<div class="between"><h2>Tangani</h2><button class="icon-sm" type="button" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
       '<p style="margin:0"><b>' + esc(m.nama) + '</b><br><span class="sub">' + n.label + ' · </span>' + cipTahap(x.t, x.bil + ' ' + n.unit) + '</p>' +
       '<fieldset class="tangani-pilih"><legend class="field"><span>Apa yang cikgu buat?</span></legend>' +
         PILIH_TINDAKAN.map(function (p, i) { return '<label class="chip-radio"><input type="radio" name="pilih" value="' + p + '"' + (i === 0 ? ' checked' : '') + '><span>' + p + '</span></label>'; }).join('') +
@@ -936,8 +976,8 @@
     var r2 = await sb.from('catatan').insert({ murid_id: muridId, teks: (TAHAP[t].ikon + ' ' + n.label + ' (' + form.dataset.bil + ' ' + n.unit + '): ' + tindakan).slice(0, 500) });
     if (r2.error) toast('Tindakan disimpan, tetapi catatan gagal: ' + errMsg(r2.error));
     else tandaDisimpan();
-    await muatNotif(kelasId);
-    sheetNotif(kelasId, n.id);
+    closeSheet();
+    renderNotif(kelasId, n.id);
   }
 
   // Versi 54 (permintaan cikgu: "pelik bila tekan profil murid terus naik senarai"): senarai murid kini HALAMAN penuh
