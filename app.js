@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '39';
+  var VERSI = '40';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1092,30 +1092,32 @@
   /* ---------- Sejarah kehadiran (versi 33): pilih tarikh → ringkasan hari itu ----------
      Kotak pilih tarikh (gaya sama dengan pilih subjek). Tarikh yang sedang dibuka di grid menggunakan rekod
      semasa (ax.rows); tarikh lain dimuat dari pangkalan data sekali dan disimpan dalam S.ax.sejButir. */
+  // Versi 40 (permintaan cikgu): tiada tarikh dipilih secara lalai — hanya satu kotak pilih tarikh.
+  // Senarai murid tidak hadir muncul hanya selepas guru pilih tarikh.
   function sejarahPilihan() {
     var ax = S.ax;
-    if (ax.sejPilih && ax.sejarah.some(function (s) { return s.tarikh === ax.sejPilih; })) return ax.sejPilih;
-    var lain = ax.sejarah.filter(function (s) { return s.tarikh !== ax.tarikh; })[0];
-    return (lain || ax.sejarah[0] || {}).tarikh || null;
+    return ax.sejPilih && ax.sejarah.some(function (s) { return s.tarikh === ax.sejPilih; }) ? ax.sejPilih : null;
   }
   function ringkasSej(s) { return (s.jumlah - s.tidak_hadir) + '/' + s.jumlah + ' hadir' + (s.tidak_hadir ? ' · ' + s.tidak_hadir + ' tidak hadir' : ''); }
   function htmlSejarah() {
     var ax = S.ax, k = cariKelas(ax.kelasId);
     if (!ax.sejarah.length) return '<p class="sub" style="margin:0">Belum ada rekod kehadiran untuk kelas ini.</p>';
-    var t = sejarahPilihan(), s = ax.sejarah.filter(function (x) { return x.tarikh === t; })[0];
+    var t = sejarahPilihan(), s = t && ax.sejarah.filter(function (x) { return x.tarikh === t; })[0];
     ax.sejPilih = t;
-    return '<div class="card stack" style="padding:14px;gap:12px">' +
+    return '<div class="card stack" style="padding:' + (t ? '14px' : '10px') + ';gap:12px">' +
       '<div data-sej-pilih>' +
         '<button type="button" class="input subjek-btn" data-act="sej-buka" aria-expanded="false" aria-haspopup="listbox" aria-label="Pilih tarikh sejarah">' +
-          '<span class="grow"><b style="display:block;font-size:15px">' + esc(labelTarikh(t, true)) + '</b><span class="sub" style="font-weight:500;font-size:13px">' + ringkasSej(s) + '</span></span>' +
+          (t
+            ? '<span class="grow"><b style="display:block;font-size:15px">' + esc(labelTarikh(t, true)) + '</b><span class="sub" style="font-weight:500;font-size:13px">' + ringkasSej(s) + '</span></span>'
+            : '<span class="grow"><b style="display:block;font-size:15px">Pilih tarikh</b><span class="sub" style="font-weight:500;font-size:13px">' + ax.sejarah.length + ' hari direkod</span></span>') +
           '<span class="subjek-panah">' + I.chev + '</span></button>' +
         '<div class="subjek-panel" hidden><div class="subjek-senarai" role="listbox">' + ax.sejarah.map(function (x) {
           var on = x.tarikh === t;
           return '<button type="button" class="subjek-item sej-item" role="option" aria-selected="' + on + '" data-sej="' + x.tarikh + '"><span class="grow"><span style="display:block">' + esc(labelTarikh(x.tarikh, true)) + '</span><span class="sub" style="font-weight:500;font-size:13px">' + (x.jumlah - x.tidak_hadir) + '/' + x.jumlah + ' hadir</span></span>' + (x.tidak_hadir ? '<span class="badge" style="background:#FFEDD5;color:#9A3412">' + x.tidak_hadir + ' tak hadir</span>' : '<span class="badge" style="background:var(--tint-now);color:var(--ok)">Semua hadir</span>') + '</button>';
         }).join('') + '</div></div>' +
       '</div>' +
-      '<div data-sej-butir>' + htmlButirSej(t) + '</div>' +
-      (t !== ax.tarikh ? '<a class="btn secondary block" href="#/modul/attendx/' + k.id + '/' + t + '">Ubah rekod tarikh ini</a>' : '<p class="sub" style="margin:0;text-align:center">Rekod tarikh ini sedang dibuka di atas.</p>') +
+      (t ? '<div data-sej-butir>' + htmlButirSej(t) + '</div>' +
+        (t !== ax.tarikh ? '<a class="btn secondary block" href="#/modul/attendx/' + k.id + '/' + t + '">Ubah rekod tarikh ini</a>' : '<p class="sub" style="margin:0;text-align:center">Rekod tarikh ini sedang dibuka di atas.</p>') : '') +
     '</div>';
   }
   function htmlButirSej(t) {
