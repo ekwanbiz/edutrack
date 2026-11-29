@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dasar Privasi · RP e-Class</title>
+  <meta name="description" content="Dasar privasi aplikasi RP e-Class (SMK Rantau Panjang, Klang)">
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+  <style>
+    :root { --navy: #13294F; --text: #0F172A; --sub: #475569; --line: #E5E7EB; --bg: #F8FAFC; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); line-height: 1.6; }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 20px 56px; }
+    header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+    header img { width: 52px; height: 52px; border-radius: 14px; }
+    h1 { font-size: 26px; margin: 0; color: var(--navy); }
+    h2 { font-size: 18px; margin: 28px 0 8px; color: var(--navy); }
+    p, li { font-size: 16px; }
+    .sub { color: var(--sub); font-size: 14px; margin: 0 0 24px; }
+    ul { padding-left: 22px; }
+    li { margin: 4px 0; }
+    .kad { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 4px 22px 18px; }
+    a { color: var(--navy); }
+  </style>
+</head>
+<body>
+<main>
+  <header><img src="icons/logo.svg" alt=""><h1>Dasar Privasi RP e-Class</h1></header>
+  <p class="sub">Dikemas kini: 29 November 2026 · Aplikasi pengurusan kelas untuk guru SMK Rantau Panjang, Klang</p>
+
+  <div class="kad">
+    <h2>1. Apa itu RP e-Class</h2>
+    <p>RP e-Class ialah aplikasi web untuk guru merekod kehadiran, homework, kutipan buku, PBD dan markah murid bagi kelas yang mereka ajar. Hanya guru berdaftar yang telah diluluskan oleh admin boleh menggunakannya. Murid dan ibu bapa tidak log masuk ke aplikasi ini.</p>
+
+    <h2>2. Maklumat yang dikumpul</h2>
+    <ul>
+      <li><b>Maklumat guru:</b> nama dan alamat emel. Jika guru log masuk dengan Google, aplikasi hanya menerima nama, emel dan gambar profil asas daripada Google. Aplikasi tidak membaca Gmail, Drive atau data Google yang lain.</li>
+      <li><b>Maklumat murid yang dimasukkan oleh guru:</b> nama murid, kelas, rekod kehadiran (dan sebab tidak hadir), status homework dan buku, tahap penguasaan (TP), markah penilaian dan catatan guru.</li>
+    </ul>
+
+    <h2>3. Tujuan</h2>
+    <p>Maklumat digunakan semata-mata untuk membantu guru mengurus kelas, memantau perkembangan murid dan menyediakan laporan. Maklumat <b>tidak dijual, tidak digunakan untuk iklan</b> dan tidak dikongsi dengan pihak ketiga untuk tujuan lain.</p>
+
+    <h2>4. Siapa boleh melihat data</h2>
+    <ul>
+      <li>Setiap guru hanya boleh melihat dan mengubah data <b>kelas dan murid yang dimasukkan sendiri</b>. Guru lain tidak boleh melihatnya.</li>
+      <li>Admin aplikasi meluluskan pendaftaran guru tetapi <b>tidak boleh melihat data murid</b> guru lain.</li>
+      <li>Ringkasan untuk ibu bapa hanya dikongsi apabila guru sendiri memilih untuk menghantarnya.</li>
+    </ul>
+
+    <h2>5. Penyimpanan &amp; keselamatan</h2>
+    <ul>
+      <li>Data disimpan dalam pangkalan data Supabase (pusat data di Singapura) dan dihantar melalui sambungan yang disulitkan (HTTPS).</li>
+      <li>Akses dikawal di peringkat pangkalan data: setiap baris data terikat kepada akaun guru pemiliknya.</li>
+      <li>Rekod yang dibuat tanpa internet disimpan sementara dalam telefon guru dan dihantar apabila ada sambungan; salinan dalam telefon dipadam apabila guru log keluar.</li>
+    </ul>
+
+    <h2>6. Tempoh simpanan &amp; pemadaman</h2>
+    <p>Data disimpan selagi akaun guru aktif. Guru boleh memadam murid, kelas atau rekod pada bila-bila masa dalam aplikasi, dan boleh memuat turun salinan data (CSV). Untuk memadam akaun sepenuhnya, hubungi admin RP e-Class di sekolah.</p>
+
+    <h2>7. Tanggungjawab guru</h2>
+    <p>Guru bertanggungjawab memastikan maklumat murid yang dimasukkan adalah tepat dan digunakan mengikut peraturan sekolah serta Akta Perlindungan Data Peribadi 2010.</p>
+
+    <h2>8. Hubungi</h2>
+    <p>Sebarang pertanyaan tentang dasar ini boleh diajukan kepada admin RP e-Class, SMK Rantau Panjang, Klang.</p>
+  </div>
+
+  <p class="sub" style="margin-top:24px"><a href="./">← Kembali ke RP e-Class</a></p>
+</main>
+</body>
+</html>

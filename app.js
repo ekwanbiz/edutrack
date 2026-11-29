@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '63';
+  var VERSI = '64';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -514,6 +514,8 @@
           '<button class="btn block" type="submit">' + (daftar ? 'Daftar akaun' : 'Log masuk') + '</button>' +
           (!daftar ? '<button class="btn ghost" type="button" data-act="lupa">Lupa kata laluan?</button>' : '<p class="sub" style="margin:0">Selepas daftar, akaun perlu diluluskan oleh admin sebelum boleh digunakan.</p>') +
         '</form>' +
+        // Versi 64: pautan dasar privasi (syarat Google untuk publish log masuk Google).
+        '<p class="sub" style="text-align:center;margin:4px 0 0"><a href="privasi.html" style="color:inherit">Dasar privasi</a></p>' +
       '</div>';
     semakGoogle();
   }
