@@ -610,3 +610,7 @@ a.hj-slot:active { background: var(--soft); }
 [data-mode="dark"] .bm-status { background: #431407; color: #FED7AA; }
 .bm-btn { background: var(--card) !important; color: var(--acc) !important; box-shadow: inset 0 0 0 2px var(--acc) !important; font-weight: 800; }
 .bm-btn:active { background: var(--tint-now) !important; }
+/* Versi 82: kotak subtopik boleh ditekan */
+button.aj-sub { width: 100%; border: none; border-top: 1px solid var(--line); background: none; text-align: left; font: inherit; font-size: 14px; min-height: 48px; cursor: pointer; }
+button.aj-sub:active { background: var(--soft); }
+.aj-sub:not(.ya) .aj-tarikh { color: var(--muted); font-weight: 600; }

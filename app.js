@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '81';
+  var VERSI = '82';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1094,8 +1094,9 @@
       return '<div class="card aj-bab"><div class="between aj-bab-tajuk"><b>' + esc(b.tajuk) + '</b>' + lencana + '</div>' +
         (s.length ? s.map(function (x) {
           var d = g.diajar[x.id], akhir = g.terakhir[x.id];
-          return '<div class="aj-sub' + (d ? ' ya' : '') + (akhir ? ' akhir' : '') + '"><span class="aj-tanda" aria-hidden="true">' + (d ? I.check : '') + '</span><span class="grow">' + esc(x.tajuk) + '</span>' +
-            (d ? '<span class="aj-tarikh">' + esc(tarikhPendek(d)) + (akhir ? ' · terakhir' : '') + '</span>' : '<span class="sr">belum diajar</span>') + '</div>';
+          // Versi 82 (permintaan cikgu): tekan terus kotak subtopik = tanda diajar hari ini (tekan lagi = batal).
+          return '<button class="aj-sub' + (d ? ' ya' : '') + (akhir ? ' akhir' : '') + '" data-act="aj-tanda" data-id="' + x.id + '" aria-pressed="' + !!d + '"><span class="aj-tanda" aria-hidden="true">' + (d ? I.check : '') + '</span><span class="grow">' + esc(x.tajuk) + '</span>' +
+            (d ? '<span class="aj-tarikh">' + esc(tarikhPendek(d)) + (akhir ? ' · terakhir' : '') + '</span>' : '<span class="aj-tarikh">Tekan bila diajar</span>') + '</button>';
         }).join('') : '<p class="sub" style="margin:4px 0 6px">Tiada subtopik — tambah dalam Penilaian.</p>') + '</div>';
     }).join('');
     var sejarah = aj.rekod.map(function (r) {
@@ -1105,32 +1106,57 @@
         (r.catatan ? '<span class="sub" style="white-space:pre-line">' + esc(r.catatan) + '</span>' : '') + '</div>';
     }).join('');
     $app.innerHTML = '<div class="page">' + aj.kepala + kemajuan +
-      '<button class="btn block" data-act="aj-rekod">+ Rekod pengajaran</button>' +
+      '<button class="btn block" data-act="aj-rekod">+ Catatan</button>' +
       (aj.bab.length ? '<span class="section-title">Bab &amp; subtopik</span>' + babHtml : '') +
       // Versi 75 (permintaan cikgu): Sejarah pengajaran jadi BUTANG — tekan untuk buka senarai & terus skrol ke situ.
       '<button class="aj-sejarah-btn" data-act="aj-sejarah" aria-expanded="' + !!aj.buka + '">' + I.clock + '<span class="grow">Sejarah pengajaran</span>' +
         (aj.rekod.length ? '<span class="chip" style="background:var(--tint-now);color:var(--acc)">' + aj.rekod.length + '</span>' : '') +
         '<span class="aj-panah' + (aj.buka ? ' buka' : '') + '">' + I.chev + '</span></button>' +
-      (aj.buka ? '<div data-aj-sejarah>' + (sejarah ? '<div class="card" style="padding:4px 16px">' + sejarah + '</div>' : '<div class="card empty"><p class="sub">Belum ada rekod. Tekan + Rekod pengajaran selepas mengajar.</p></div>') + '</div>' : '') +
+      (aj.buka ? '<div data-aj-sejarah>' + (sejarah ? '<div class="card" style="padding:4px 16px">' + sejarah + '</div>' : '<div class="card empty"><p class="sub">Belum ada rekod. Tekan kotak subtopik selepas mengajar, atau + Catatan.</p></div>') + '</div>' : '') +
     '</div>';
   }
+  // Versi 82: butang atas = "+ Catatan" sahaja (pilih tarikh + catatan). Subtopik ditanda terus pada kotaknya.
   function sheetRekodAjar() {
-    var aj = S.aj, g = ringkasAjar(aj);
-    var pilih = aj.bab.filter(function (b) { return b.pbd_sub.length; }).map(function (b) {
-      return '<span class="section-title" style="margin:6px 0 0">' + esc(b.tajuk) + '</span><div class="row" style="gap:8px;flex-wrap:wrap">' +
-        b.pbd_sub.map(function (x) { return '<label class="chip-radio aj-pilih' + (g.diajar[x.id] ? ' sudah' : '') + '"><input type="checkbox" name="sub" value="' + x.id + '"><span>' + esc(x.tajuk) + '</span></label>'; }).join('') + '</div>';
-    }).join('');
-    openSheet('<form class="stack" style="gap:12px;flex:1;min-height:0" data-form="pengajaran" novalidate>' +
-      '<div class="between"><h2>Rekod pengajaran</h2><button class="icon-sm" type="button" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
-      '<div class="sheet-scroll" style="gap:12px;padding:2px">' +
-        '<label class="field"><span>Tarikh</span><input class="input" type="date" name="tarikh" value="' + hariIni() + '" max="' + hariIni() + '" required></label>' +
-        (pilih ? '<fieldset class="tangani-pilih" style="display:flex;flex-direction:column;gap:6px"><legend class="field"><span>Subtopik yang diajar (boleh pilih lebih dari satu)</span></legend>' + pilih +
-          '<span class="sub">Pudar = sudah diajar sebelum ini (boleh pilih lagi untuk ulang kaji).</span></fieldset>'
-          : '<p class="sub" style="margin:0">Belum ada subtopik. Cikgu masih boleh simpan catatan sahaja.</p>') +
-        '<label class="field"><span>Catatan (pilihan)</span><textarea class="input catatan-in" name="catatan" maxlength="500" rows="3" placeholder="cth. Habis m/s 36, latihan 2.4 jadi homework"></textarea></label>' +
-      '</div>' +
+    openSheet('<form class="stack" style="gap:12px" data-form="pengajaran" novalidate>' +
+      '<div class="between"><h2>Catatan pengajaran</h2><button class="icon-sm" type="button" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
+      '<label class="field"><span>Tarikh</span><input class="input" type="date" name="tarikh" value="' + hariIni() + '" max="' + hariIni() + '" required></label>' +
+      '<label class="field"><span>Catatan</span><textarea class="input catatan-in" name="catatan" maxlength="500" rows="4" placeholder="cth. Habis m/s 36, latihan 2.4 jadi homework"></textarea></label>' +
       '<p class="error" data-err style="margin:0"></p><button class="btn block" type="submit">Simpan</button>' +
-    '</form>', { label: 'Rekod pengajaran', tall: true });
+    '</form>', { label: 'Catatan pengajaran' });
+  }
+  // Tekan kotak subtopik: belum diajar → tanda diajar HARI INI (dikumpul dalam satu rekod hari ini; Undo);
+  // sudah diajar → pengesahan, kemudian batal tanda (rekod hari itu yang kosong dipadam).
+  async function tandaAjar(subId) {
+    var aj = S.aj, g = ringkasAjar(aj), nama = g.namaSub[subId] || 'subtopik';
+    if (aj.sibuk) return;
+    if (g.diajar[subId]) {
+      if (!confirm('Batal tanda "' + nama + '" sebagai sudah diajar?')) return;
+      aj.sibuk = true;
+      var rekodIds = aj.rekod.filter(function (r) { return (r.pengajaran_sub || []).some(function (x) { return x.sub_id === subId; }); }).map(function (r) { return r.id; });
+      var d = await sb.from('pengajaran_sub').delete().eq('sub_id', subId).in('pengajaran_id', rekodIds);
+      aj.sibuk = false;
+      if (d.error) { toast(rangkaianGagal(d.error) ? 'Perlu internet.' : errMsg(d.error)); return; }
+      var kosong = aj.rekod.filter(function (r) { return rekodIds.indexOf(r.id) >= 0 && !r.catatan && (r.pengajaran_sub || []).length === 1; }).map(function (r) { return r.id; });
+      if (kosong.length) await sb.from('pengajaran').delete().in('id', kosong);
+      tandaDisimpan(); renderPengajaran(aj.kelasId);
+      return;
+    }
+    aj.sibuk = true;
+    var hari = hariIni(), r = aj.rekod.filter(function (x) { return x.tarikh === hari; })[0], pid = r && r.id;
+    if (!pid) {
+      var b = await sb.from('pengajaran').insert({ kelas_id: aj.kelasId, tarikh: hari }).select('id').single();
+      if (b.error) { aj.sibuk = false; toast(rangkaianGagal(b.error) ? 'Perlu internet untuk simpan.' : errMsg(b.error)); return; }
+      pid = b.data.id;
+    }
+    var t = await sb.from('pengajaran_sub').insert({ pengajaran_id: pid, sub_id: subId });
+    aj.sibuk = false;
+    if (t.error) { toast(rangkaianGagal(t.error) ? 'Perlu internet untuk simpan.' : errMsg(t.error)); return; }
+    tandaDisimpan(); renderPengajaran(aj.kelasId);
+    toast(nama + ' ditanda diajar hari ini.', async function () {
+      await sb.from('pengajaran_sub').delete().eq('pengajaran_id', pid).eq('sub_id', subId);
+      if (!r) await sb.from('pengajaran').delete().eq('id', pid);
+      renderPengajaran(aj.kelasId);
+    });
   }
   async function simpanPengajaran(form) {
     var aj = S.aj, err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
@@ -1138,7 +1164,7 @@
     var subs = Array.prototype.map.call(form.querySelectorAll('input[name=sub]:checked'), function (x) { return x.value; });
     if (!tarikh) { err.textContent = 'Pilih tarikh.'; return; }
     if (tarikh > hariIni()) { err.textContent = 'Tidak boleh rekod tarikh akan datang.'; return; }
-    if (!subs.length && !catatan) { err.textContent = 'Pilih sekurang-kurangnya satu subtopik atau tulis catatan.'; return; }
+    if (!subs.length && !catatan) { err.textContent = 'Tulis catatan dahulu.'; return; }
     btn.disabled = true; err.textContent = '';
     var r = await sb.from('pengajaran').insert({ kelas_id: aj.kelasId, tarikh: tarikh, catatan: catatan || null }).select('id').single();
     if (r.error) { btn.disabled = false; err.textContent = rangkaianGagal(r.error) ? 'Perlu internet untuk simpan.' : errMsg(r.error); return; }
@@ -3966,6 +3992,7 @@
     'jd-tetapan': function () { sheetTetapanJadual(); },
     'hj-hari': function (el) { S.homeHari = +el.dataset.h; var b = $app.querySelector('[data-home-jadual]'); if (b && S.homeJd) b.innerHTML = htmlJadualUtama(); },
     'aj-rekod': function () { sheetRekodAjar(); },
+    'aj-tanda': function (el) { tandaAjar(el.dataset.id); },
     'aj-padam': function (el) { padamPengajaran(el.dataset.id); },
     'nf-ditangani': function (el) {
       S.nfBuka = !S.nfBuka;
