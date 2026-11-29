@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '83';
+  var VERSI = '84';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -770,7 +770,8 @@
         out += '<span class="section-title">Murid</span>';
         out += mm.map(function (m) {
           var k = cariKelas((m.kelas_murid[0] || {}).kelas_id);
-          return '<a class="card murid-row" href="' + (k ? '#/kelas/' + k.id : '#/') + '"><span class="murid-av">' + esc(inisial(m.nama)) + '</span><span class="grow"><span style="display:block;font-weight:700">' + esc(m.nama) + '</span><span class="sub">' + esc(k ? k.nama + (k.subjek ? ' · ' + k.subjek : '') : '') + '</span></span></a>';
+          // Versi 84 (permintaan cikgu): tekan murid dari carian → terus ke profil murid (dahulu ke halaman kelas).
+          return '<a class="card murid-row" href="#/murid/' + m.id + '"><span class="murid-av">' + esc(inisial(m.nama)) + '</span><span class="grow"><span style="display:block;font-weight:700">' + esc(m.nama) + '</span><span class="sub">' + esc(k ? k.nama + (k.subjek ? ' · ' + k.subjek : '') : '') + '</span></span></a>';
         }).join('');
       }
     }
