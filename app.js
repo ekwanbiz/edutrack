@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '37';
+  var VERSI = '38';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1318,7 +1318,7 @@
     var dikira = jum.hantar + jum.lewat + jum.tak, kadar = dikira ? Math.round((jum.hantar + jum.lewat) / dikira * 100) : null;
     var kerap = murid.filter(function (m) { return takMurid[m.id]; }).sort(function (a, b) { return takMurid[b.id] - takMurid[a.id] || bandingNama(a, b); }).slice(0, 3);
     var ringkasan = '<div class="card stack" style="padding:14px 16px;gap:12px">' +
-      '<div class="between"><div class="grow" style="min-width:0"><b style="display:block;font-size:17px">' + esc(nama) + '</b><span class="sub">' + kutipan.length + ' kutipan</span></div><button class="icon-sm" data-act="buku-ubah" aria-label="Ubah nama buku">' + I.edit + '</button></div>' +
+      '<div class="between"><div class="grow" style="min-width:0"><b style="display:block;font-size:17px">' + esc(nama) + '</b><span class="sub">' + kutipan.length + ' kutipan</span></div><button class="icon-sm" data-act="buku-ubah" aria-label="Ubah nama atau padam buku">' + I.edit + '</button></div>' +
       '<div class="buku-stat"><div><b>' + (kadar === null ? '–' : kadar + '%') + '</b><span>kadar hantar</span></div><div><b>' + jum.lewat + '</b><span>lewat</span></div><div><b>' + jum.tak + '</b><span>tak hantar</span></div><div><b>' + jum.kecuali + '</b><span>dikecualikan</span></div></div>' +
       (kerap.length ? '<div class="stack" style="gap:2px"><span class="tdk-h">Paling kerap tak hantar</span>' + kerap.map(function (m) { return '<button class="list-row" style="min-height:42px;padding:4px 2px" data-act="profil-murid" data-id="' + m.id + '"><span class="grow" style="font-size:14px;font-weight:600">' + esc(m.nama) + '</span><span class="chip" style="background:#FFEDD5;color:#C2410C">' + takMurid[m.id] + ' kali</span></button>'; }).join('') + '</div>' : '') +
     '</div>';
@@ -1375,10 +1375,27 @@
   }
   function sheetUbahBuku() {
     var b = S.buku;
-    openSheet('<h2>Ubah nama buku</h2><form class="stack" style="gap:14px" data-form="buku-nama" novalidate>' +
+    openSheet('<h2>Ubah buku</h2><form class="stack" style="gap:14px" data-form="buku-nama" novalidate>' +
       '<label class="field"><span>Nama buku</span><input class="input" name="nama" maxlength="120" value="' + esc(b.nama) + '" required></label>' +
       '<p class="sub" style="margin:0">Nama ditukar untuk semua ' + b.kutipan.length + ' kutipan buku ini.</p>' +
-      '<p class="error" data-err></p><button class="btn block" type="submit">Simpan</button></form>', { label: 'Ubah nama buku', focus: 'input[name=nama]' });
+      '<p class="error" data-err></p><button class="btn block" type="submit">Simpan nama</button></form>' +
+      // Versi 38: padam buku (semua kutipannya). Diletak dalam sheet ✏️ supaya senarai tidak semak & tidak tersalah tekan.
+      '<div class="stack" style="gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">' +
+        '<button class="btn danger block" data-act="buku-padam">' + I.trash + ' Padam buku ini</button>' +
+        '<p class="sub" style="margin:0;text-align:center">Semua ' + b.kutipan.length + ' kutipan dan rekod hantar murid untuk buku ini akan dipadam.</p>' +
+      '</div>', { label: 'Ubah buku' });
+  }
+  async function padamBuku() {
+    var b = S.buku, ids = b.kutipan.map(function (t) { return t.id; });
+    if (!confirm('Padam buku "' + b.nama + '"?\n' + ids.length + ' kutipan dan semua rekod Hantar / Lewat / Tidak hantar murid untuk buku ini akan hilang dan tidak boleh dikembalikan.')) return;
+    for (var i = 0; i < ids.length; i += 100) {
+      var r = await sb.from('tugasan').delete().in('id', ids.slice(i, i + 100));
+      if (r.error) { toast(errMsg(r.error)); return; }
+    }
+    // Rekod dalam telefon (belum dihantar) untuk kutipan ini tidak lagi berguna — buang supaya tidak jadi "gagal".
+    tulisOutbox(bacaOutbox().filter(function (x) { return !(x.t === 'status_tugasan' && ids.indexOf(x.r.tugasan_id) >= 0); }));
+    closeSheet(); toast('Buku "' + b.nama + '" dipadam.');
+    location.replace('#/modul/tasktrack/' + b.kelasId + '/buku');
   }
   async function simpanNamaBuku(form) {
     var b = S.buku, nama = form.nama.value.trim().replace(/\s+/g, ' '), err = form.querySelector('[data-err]'), btn = form.querySelector('[type=submit]');
@@ -3062,6 +3079,7 @@
     'tt-padam': function () { padamTugasan(); },
     'buku-kutip': function () { sheetKutipBuku(); },
     'buku-ubah': function () { sheetUbahBuku(); },
+    'buku-padam': function () { padamBuku(); },
     'buku-paparan': function (el) { location.replace('#/buku/' + S.buku.kelasId + '/' + encodeURIComponent(S.buku.kunci) + (el.dataset.v === 'jadual' ? '/jadual' : '')); },
     'buku-st': function (el) { var w = ST_BUKU[el.dataset.st]; closeSheet(); simpanStatus([[el.dataset.id, w.siap, w.ket]]); },
     'tt-semua': function () { var tt = S.tt; simpanStatus(muridKelas(tt.kelasId).filter(function (m) { return tt.rows[m.id] === undefined; }).map(function (m) { return [m.id, true]; })); },
