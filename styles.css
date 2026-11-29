@@ -396,3 +396,32 @@ input[type="date"].input { min-height: 48px; }
 .jadual-buku thead .nama { z-index: 2; }
 .jadual-buku td { font-weight: 800; font-size: 13px; }
 .jadual-buku .jum { color: #C2410C; }
+/* ---------- Versi 31: semakan UX ---------- */
+/* 1. Nama penuh dalam grid; nombor giliran kecil & pudar supaya nama dapat ruang */
+.ax-kad .ax-nama .ax-no { font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 4px; }
+/* 2. Grid tenang: Hadir/Siap/Hantar = kotak biasa + tanda hijau kecil; hanya pengecualian berwarna */
+.ax-kad.on, [data-mode="dark"] .ax-kad.on { background: var(--card); border-color: var(--line); }
+.ax-kad.off .ax-no, .ax-kad.lewat .ax-no { color: inherit; opacity: .75; }
+[data-mode="dark"] .ax-kad.lewat { background: #422006; border-color: #FACC15; color: #FDE68A; }
+[data-mode="dark"] .ax-kad.kecuali { background: #1E293B; border-color: #64748B; color: #CBD5E1; }
+/* PBD: kotak putih, hanya label TP berwarna */
+.tp-cip { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.5; }
+/* 3. Bar notifikasi di bawah banner, 2 x 2, atas latar halaman */
+.notif-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.notif-bar .alert { flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 10px; padding: 10px 12px; min-height: 58px; color: #1E293B; }
+.notif-bar .alert b { font-size: 24px; white-space: nowrap; flex-shrink: 0; }
+.notif-bar .alert .notif-teks { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.notif-bar .alert .notif-teks > span { font-size: 13px; font-weight: 700; line-height: 1.2; }
+.notif-bar .alert .tahap-kata { font-size: 11.5px; margin-top: 0; }
+/* Halaman kelas lebih padat supaya 6 kotak + butang Scan muat satu skrin */
+.modul { min-height: 0; padding: 14px 8px 12px; gap: 4px; border-radius: 22px; }
+.modul svg { width: 48px; height: 48px; margin-bottom: 2px; }
+.modul strong { font-size: 16px; }
+.modul small { font-size: 12.5px; line-height: 1.3; }
+/* 4. Butang Scan terapung: ruang & latar pudar supaya tidak menutup kandungan */
+.scan-wrap { margin-top: auto; padding-top: 22px; background: linear-gradient(to bottom, transparent, var(--bg) 45%); }
+.ax-kad { padding: 8px 7px 8px 8px; }
+.ax-kad .ax-nama { -webkit-line-clamp: 3; }
+.ax-kad .ax-nama .ax-no { font-size: 10.5px; margin-right: 3px; }
+.ax-kad.on.lewat { background: #FEF9C3; border-color: #FACC15; }
+[data-mode="dark"] .ax-kad.on.lewat { background: #422006; border-color: #FACC15; }

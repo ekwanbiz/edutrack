@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '30';
+  var VERSI = '31';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -107,6 +107,15 @@
     return t;
   }
   function namaPendek(n) { return String(n || '').split(/\s+/).slice(0, 2).join(' '); }
+  // Nama untuk grid & jadual (versi 31): nama PENUH (CSS potong pada 2 baris). Jika panjang, buang kata penghubung
+  // (bin/binti/a/l/a/p...) dahulu — nama keluarga murid India & Cina di hujung yang membezakan murid.
+  var PENGHUBUNG = /^(bin|binti|bt|bte|b\.|bt\.|a\/l|a\/p|s\/o|d\/o)$/i;
+  function namaGrid(n) {
+    var w = String(n || '').trim().split(/\s+/);
+    if (w.join(' ').length <= 20) return w.join(' ');
+    var t = w.filter(function (x, i) { return i === 0 || !PENGHUBUNG.test(x); });
+    return t.length ? t.join(' ') : w.join(' ');
+  }
 
   /* Pelayar mini dalam WhatsApp/Telegram/Facebook/Instagram sering menyekat kamera. */
   function pelayarMini() {
@@ -672,8 +681,8 @@
             '<button class="chip pill-btn" data-act="senarai-murid" data-id="' + k.id + '">' + bil + ' murid ' + I.chev.replace('width="18" height="18"', 'width="12" height="12"') + '</button></div></div>' +
           '<button class="banner-btn" data-act="senarai-murid" data-id="' + k.id + '" data-cari="1" aria-label="Cari murid dalam kelas ini">' + I.search + '</button>' +
         '</div>' +
-        '<div class="notif-bar" data-notif hidden></div>' +
       '</div>' +
+      '<div class="notif-bar" data-notif hidden></div>' +
       '<div class="modul-grid">' + MODUL.map(function (m) {
         var inner = logo(m.id, 64) + '<strong>' + m.nama + '</strong><small>' + m.desc + '</small>';
         if (m.id === 'urus') return '<a class="modul" href="#/urus/kelas/' + k.id + '">' + inner + '</a>';
@@ -739,7 +748,7 @@
     el.innerHTML = d.kotak.map(function (x) {
       var w = TAHAP[x.t];
       return '<button class="alert" data-act="notif" data-jenis="' + x.n.id + '" data-id="' + kelasId + '" data-tahap="' + w.id + '" style="background:' + w.bg + ';box-shadow:inset 0 0 0 2px ' + w.bd + '" aria-label="' + x.n.label + ': ' + x.bil + ' murid, ' + w.kata + '">' +
-        '<b style="color:' + w.no + '"><i class="tahap-ikon" aria-hidden="true">' + w.ikon + '</i>' + x.bil + '</b><span>' + x.n.label + '</span><small class="tahap-kata" style="color:' + w.no + '">' + w.kata + '</small></button>';
+        '<b style="color:' + w.no + '"><i class="tahap-ikon" aria-hidden="true">' + w.ikon + '</i>' + x.bil + '</b><span class="notif-teks"><span>' + x.n.label + '</span><small class="tahap-kata" style="color:' + w.no + '">' + w.kata + '</small></span></button>';
     }).join('');
   }
   function cipTahap(t, teks) {
@@ -896,7 +905,7 @@
     return murid.map(function (m, i) {
       var r = ax.rows[m.id], off = r && r.hadir === false, on = ax.ada && !off;
       return '<button class="ax-kad' + (off ? ' off' : on ? ' on' : '') + '" data-ax-murid="' + m.id + '" aria-pressed="' + !!off + '" aria-label="' + esc(m.nama) + (off ? ', tidak hadir' : on ? ', hadir' : ', belum ditanda') + '">' +
-        '<span class="ax-nama">' + (m.no || i + 1) + '. ' + esc(namaPendek(m.nama)) + '</span>' +
+        '<span class="ax-nama"><i class="ax-no">' + (m.no || i + 1) + '</i><wbr>' + esc(namaGrid(m.nama)) + '</span>' +
         '<span class="ax-st">' + (off ? '✗ ' + esc(r.sebab || 'Tidak hadir') : on ? '✓ Hadir' : '') + '</span></button>';
     }).join('');
   }
@@ -1157,7 +1166,7 @@
       isi = '<div class="card" style="padding:0;overflow:hidden"><div class="jadual-buku-wrap"><table class="jadual-buku"><thead><tr><th class="nama">Murid</th>' +
         lajur.map(function (t) { var p = t.tarikh.split('-'); return '<th>' + (+p[2]) + '/' + (+p[1]) + '</th>'; }).join('') + '<th title="Jumlah tak hantar">✗</th></tr></thead><tbody>' +
         murid.map(function (m) {
-          return '<tr><th class="nama">' + m.no + '. ' + esc(namaPendek(m.nama)) + '</th>' + lajur.map(function (t) {
+          return '<tr><th class="nama">' + m.no + '. ' + esc(namaGrid(m.nama)) + '</th>' + lajur.map(function (t) {
             var v = (peta[t.id] || {})[m.id], w = v && ST_BUKU[v];
             return '<td' + (w ? ' style="background:' + w.bg + ';color:' + w.fg + '" title="' + w.kata + '"' : '') + '>' + (w ? w.simbol : '') + '</td>';
           }).join('') + '<td class="jum">' + (takMurid[m.id] || '') + '</td></tr>';
@@ -1332,7 +1341,7 @@
       var stb = tt.tugasan.jenis === 'buku' ? statusBuku(v, ket) : null, lain = stb === 'lewat' || stb === 'kecuali';
       var label = lain ? ST_BUKU[stb].simbol + ' ' + ST_BUKU[stb].kata : off ? '✗ ' + kt.tak : on ? '✓ ' + kt.ya : '';
       return '<button class="ax-kad' + (stb === 'kecuali' ? ' kecuali' : off ? ' off' : on ? ' on' : '') + (stb === 'lewat' ? ' lewat' : '') + '" data-tt-murid="' + m.id + '" aria-label="' + esc(m.nama) + ', ' + (label ? label.slice(2).toLowerCase() : 'belum ditanda') + '">' +
-        '<span class="ax-nama">' + (m.no || i + 1) + '. ' + esc(namaPendek(m.nama)) + '</span>' +
+        '<span class="ax-nama"><i class="ax-no">' + (m.no || i + 1) + '</i><wbr>' + esc(namaGrid(m.nama)) + '</span>' +
         '<span class="ax-st">' + label + '</span></button>';
     }).join('');
   }
@@ -1558,9 +1567,11 @@
       (murid.length
         ? '<p class="sub" style="margin:0">Pilih TP di atas, kemudian tekan nama murid. Tekan sekali lagi dengan TP yang sama untuk padam.</p>' +
           '<div class="ax-grid">' + murid.map(function (m, i) {
+            // Versi 31: kotak kekal putih; hanya label TP berwarna (mudah nampak siapa TP rendah).
             var t = p.rows[m.id], w = t ? TP_WARNA[t] : null;
-            return '<button class="ax-kad" data-pbd-murid="' + m.id + '"' + (w ? ' style="background:' + w[0] + ';border-color:' + (t >= 4 ? w[0] : '#8B5CF6') + ';color:' + w[1] + '"' : '') + ' aria-label="' + esc(m.nama) + (t ? ', TP' + t : ', belum ditanda') + '">' +
-              '<span class="ax-nama">' + (m.no || i + 1) + '. ' + esc(namaPendek(m.nama)) + '</span><span class="ax-st">' + (t ? 'TP' + t : '') + '</span></button>';
+            return '<button class="ax-kad' + (t ? ' ada-tp' : '') + '" data-pbd-murid="' + m.id + '" aria-label="' + esc(m.nama) + (t ? ', TP' + t : ', belum ditanda') + '">' +
+              '<span class="ax-nama"><i class="ax-no">' + (m.no || i + 1) + '</i><wbr>' + esc(namaGrid(m.nama)) + '</span>' +
+              (t ? '<span class="tp-cip" style="background:' + w[0] + ';color:' + w[1] + '">TP' + t + '</span>' : '<span class="ax-st"></span>') + '</button>';
           }).join('') + '</div>'
         : '<div class="card empty"><p class="sub">Belum ada murid dalam kelas ini.</p></div>') +
     '</div>';
