@@ -6,6 +6,7 @@
   --bg-light: #F4F5F7; --bg-dark: #0B1220; --card-dark: #172033;
   --danger: #DC2626; --ok: #047857;
 }
+[data-theme="rp"] { --accent: #1E3A70; --accent-soft: #FCD34D; --grad: linear-gradient(135deg, #2A4D8F, #13294F); --tint: #E6ECF7; --tint-dark: #1A2A4A; --bg-light: #F3F5FA; --bg-dark: #0B1220; --card-dark: #172033; }
 [data-theme="ungu"] { --accent: #6D28D9; --accent-soft: #C4B5FD; --grad: linear-gradient(135deg, #A78BFA, #6D28D9); --tint: #EDE9FE; --tint-dark: #2E2552; --bg-light: #F5F3FF; --bg-dark: #120E22; --card-dark: #211A38; }
 [data-theme="oren"] { --accent: #C2410C; --accent-soft: #FDBA74; --grad: linear-gradient(135deg, #FDBA74, #C2410C); --tint: #FFEDD5; --tint-dark: #3D2814; --bg-light: #FFF7ED; --bg-dark: #17100A; --card-dark: #2A1D12; }
 [data-theme="biru"] { --accent: #1D4ED8; --accent-soft: #93C5FD; --grad: linear-gradient(135deg, #7DD3FC, #1D4ED8); --tint: #DBEAFE; --tint-dark: #1C2E55; --bg-light: #EFF6FF; --bg-dark: #0A1224; --card-dark: #16223D; }
@@ -67,7 +68,7 @@ textarea.input { min-height: 160px; resize: vertical; line-height: 1.5; }
 
 /* Header utama */
 .brand { display: flex; align-items: center; gap: 8px; }
-.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--grad); display: flex; align-items: center; justify-content: center; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
 .brand-name b { color: var(--acc); font-weight: 800; }
 
@@ -271,8 +272,8 @@ textarea.input { min-height: 160px; resize: vertical; line-height: 1.5; }
 
 /* ===== Laporan A4 ===== */
 .lap-page { display: block !important; padding: 14mm 14mm 12mm !important; font-size: 10pt; line-height: 1.4; color: #0F172A; }
-.lap-head { display: flex; align-items: flex-start; gap: 10px; border-bottom: 0.5mm solid #0F766E; padding-bottom: 3mm; margin-bottom: 4mm; }
-.lap-brand { display: flex; align-items: center; gap: 4px; font-weight: 800; color: #0F766E; font-size: 11pt; }
+.lap-head { display: flex; align-items: flex-start; gap: 10px; border-bottom: 0.5mm solid #13294F; padding-bottom: 3mm; margin-bottom: 4mm; }
+.lap-brand { display: flex; align-items: center; gap: 6px; font-weight: 800; color: #13294F; font-size: 11pt; }
 .lap-title { flex: 1; display: flex; flex-direction: column; }
 .lap-title b { font-size: 14pt; }
 .lap-title span, .lap-meta { font-size: 8.5pt; color: #475569; }
@@ -285,7 +286,7 @@ textarea.input { min-height: 160px; resize: vertical; line-height: 1.5; }
 .lap-tiles span { font-size: 8pt; color: #475569; font-weight: 700; }
 .lap-tiles b { font-size: 15pt; }
 .lap-tiles small { font-size: 7.5pt; color: #64748B; }
-.lap-page h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: #0F766E; }
+.lap-page h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; color: #13294F; }
 .lap-t { width: 100%; border-collapse: collapse; font-size: 9pt; }
 .lap-t th { background: #F1F5F9; text-align: left; font-weight: 700; }
 .lap-t th, .lap-t td { border: 0.25mm solid #CBD5E1; padding: 1.2mm 2mm; }
@@ -310,7 +311,7 @@ textarea.input { min-height: 160px; resize: vertical; line-height: 1.5; }
 .gred-row .input { min-height: 44px; }
 .gred-chip { min-width: 26px; text-align: center; font-size: 14px; font-weight: 800; color: var(--acc); }
 .lap-ulasan { font-size: 10pt; line-height: 1.5; border: 0.25mm dashed #94A3B8; border-radius: 2mm; padding: 2mm 3mm; min-height: 14mm; outline: none; }
-.lap-ulasan:focus { border-color: #0F766E; background: #F0FDFA; }
+.lap-ulasan:focus { border-color: #13294F; background: #F3F5FA; }
 .lap-isi { background: #FFFFFF; }
 @media print { .lap-ulasan { border: none; padding: 0; } }
 

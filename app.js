@@ -1,4 +1,4 @@
-/* EduTrack — app guru (PWA). Fasa 1: akaun, kelas, murid, tema. */
+/* RP e-Class (repo: edutrack) — app guru (PWA). Fasa 1: akaun, kelas, murid, tema. */
 (function () {
   'use strict';
 
@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '34';
+  var VERSI = '35';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -23,6 +23,7 @@
   };
 
   var THEMES = [
+    { id: 'rp', nama: 'Biru Sekolah', grad: 'linear-gradient(135deg,#2A4D8F,#13294F)', color: '#13294F' }, // tema asal (versi 35): warna logo SMK Rantau Panjang
     { id: 'teal', nama: 'Teal Segar', grad: 'linear-gradient(135deg,#2DD4BF,#0F766E)', color: '#0F766E' },
     { id: 'ungu', nama: 'Ungu Ceria', grad: 'linear-gradient(135deg,#A78BFA,#6D28D9)', color: '#6D28D9' },
     { id: 'oren', nama: 'Oren Mentari', grad: 'linear-gradient(135deg,#FDBA74,#C2410C)', color: '#C2410C' },
@@ -40,7 +41,7 @@
 
   function applyTheme() {
     var root = document.documentElement;
-    var tema = pref.get('tema', 'teal');
+    var tema = pref.get('tema', 'rp');
     var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     var mod = pref.get('mod', sysDark ? 'dark' : 'light');
     root.dataset.theme = tema;
@@ -130,15 +131,15 @@
   function mesejKamera(e) {
     var m = String(e && (e.name || e.message || e)), mini = pelayarMini(), pelayar = iPhone() ? 'Safari' : 'Chrome';
     var bukaLuar = 'Tekan ⋮ atau ⋯ di penjuru atas, kemudian pilih "Buka dalam ' + pelayar + '". Atau tekan Salin pautan dan tampal dalam ' + pelayar + '.';
-    if (mini) return { teks: 'EduTrack sedang dibuka dalam ' + mini + ', yang menyekat kamera. ' + bukaLuar, salin: true };
+    if (mini) return { teks: 'RP e-Class sedang dibuka dalam ' + mini + ', yang menyekat kamera. ' + bukaLuar, salin: true };
     if (/NotAllowed|Permission|denied/i.test(m)) return { teks: iPhone()
       ? 'Kebenaran kamera ditolak. Buka Tetapan → Safari → Kamera → pilih Tanya atau Benarkan, kemudian cuba lagi.'
       : 'Kebenaran kamera ditolak. Tekan ikon di sebelah kiri alamat laman → Kebenaran → Kamera → Benarkan, kemudian cuba lagi.' };
     if (/NotReadable|TrackStart|Could not start/i.test(m)) return { teks: 'Kamera sedang digunakan oleh aplikasi lain (contohnya panggilan video). Tutup aplikasi itu, kemudian cuba lagi.' };
     if (/NotFound|no camera|Camera not found|DevicesNotFound/i.test(m)) return { teks: /Android|iPhone|iPad/.test(navigator.userAgent || '')
-      ? 'Kamera tidak dijumpai. Tutup aplikasi lain yang menggunakan kamera, atau buka EduTrack dalam ' + pelayar + ', kemudian cuba lagi.'
+      ? 'Kamera tidak dijumpai. Tutup aplikasi lain yang menggunakan kamera, atau buka RP e-Class dalam ' + pelayar + ', kemudian cuba lagi.'
       : 'Peranti ini tiada kamera. Gunakan telefon untuk scan QR.' };
-    if (!navigator.mediaDevices || /secure|insecure|not supported|NotSupported/i.test(m)) return { teks: 'Pelayar ini tidak membenarkan kamera. Buka EduTrack dalam ' + pelayar + '.', salin: true };
+    if (!navigator.mediaDevices || /secure|insecure|not supported|NotSupported/i.test(m)) return { teks: 'Pelayar ini tidak membenarkan kamera. Buka RP e-Class dalam ' + pelayar + '.', salin: true };
     return { teks: 'Kamera tidak dapat dibuka (' + m + '). Cuba tutup dan buka semula app.' };
   }
   function tunjukRalatKamera(el, e, kelas) {
@@ -200,7 +201,7 @@
     gear: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
     pin: function (on) { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 14v7"/></svg>'; },
-    mark: '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="15" width="8" height="34" rx="4" fill="#fff"/><rect x="16" y="15" width="31" height="8" rx="4" fill="#fff"/><rect x="16" y="28" width="22" height="8" rx="4" fill="#FACC15"/><rect x="16" y="41" width="31" height="8" rx="4" fill="#fff"/><circle cx="45.5" cy="32" r="4.5" fill="#F472B6"/></svg>',
+    mark: '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="rpn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A4D8F"/><stop offset="1" stop-color="#13294F"/></linearGradient><linearGradient id="rpy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE14D"/><stop offset="1" stop-color="#F2C200"/></linearGradient><clipPath id="rpc"><rect width="64" height="64" rx="18"/></clipPath></defs><g clip-path="url(#rpc)"><rect width="64" height="64" fill="url(#rpn)"/><path d="M38 64L64 38V64Z" fill="url(#rpy)"/></g><g fill="none" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(32 31) scale(0.84) translate(-32.5 -32)"><path stroke="#fff" d="M14 46V18h8.5a7 7 0 0 1 0 14H14M23 32l6.5 14"/><path stroke="#fff" d="M36.5 46V18H45a7 7 0 0 1 0 14h-8.5"/></g></svg>', // logo RP e-Class (versi 35, Konsep A)
     qr: '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gq" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#6366F1"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#gq)"/><rect x="13" y="13" width="15" height="15" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="18.5" y="18.5" width="4" height="4" rx="1" fill="#fff"/><rect x="36" y="13" width="15" height="15" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="41.5" y="18.5" width="4" height="4" rx="1" fill="#fff"/><rect x="13" y="36" width="15" height="15" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="18.5" y="41.5" width="4" height="4" rx="1" fill="#fff"/><rect x="36" y="36" width="6" height="6" rx="1.5" fill="#FACC15"/><rect x="45" y="45" width="6" height="6" rx="1.5" fill="#fff"/><rect x="45" y="36" width="6" height="6" rx="1.5" fill="#fff"/><rect x="36" y="45" width="6" height="6" rx="1.5" fill="#F472B6"/></svg>'
   };
 
@@ -483,8 +484,8 @@
     var daftar = S.authTab === 'daftar';
     $app.innerHTML =
       '<div class="auth">' +
-        '<div class="stack auth-head" style="gap:14px"><div class="auth-logo" role="img" aria-label="Logo EduTrack"></div>' +
-        '<div><h1>Edu<span style="color:var(--acc)">Track</span></h1><p class="sub" style="margin:4px 0 0">Pengurusan kelas untuk guru · versi ' + VERSI + '</p></div></div>' +
+        '<div class="stack auth-head" style="gap:14px"><div class="auth-logo" role="img" aria-label="Logo RP e-Class"></div>' +
+        '<div><h1>RP <span style="color:var(--acc)">e-Class</span></h1><p class="sub" style="margin:4px 0 0">Pengurusan kelas untuk guru · versi ' + VERSI + '</p></div></div>' +
         '<div class="tabs" role="tablist">' +
           '<button role="tab" aria-selected="' + !daftar + '" data-act="auth-tab" data-tab="masuk">Log masuk</button>' +
           '<button role="tab" aria-selected="' + daftar + '" data-act="auth-tab" data-tab="daftar">Daftar</button>' +
@@ -528,7 +529,7 @@
     btn.disabled = false;
     if (r.error) { err.textContent = errMsg(r.error); return; }
     if (!r.data.session) {
-      $app.innerHTML = '<div class="auth"><div class="auth-logo" role="img" aria-label="Logo EduTrack"></div><h1>Semak emel anda</h1><p class="sub">Kami hantar pautan pengesahan ke <b>' + esc(emel) + '</b>. Tekan pautan tersebut, kemudian log masuk.</p><button class="btn block" data-act="ke-masuk">Ke log masuk</button></div>';
+      $app.innerHTML = '<div class="auth"><div class="auth-logo" role="img" aria-label="Logo RP e-Class"></div><h1>Semak emel anda</h1><p class="sub">Kami hantar pautan pengesahan ke <b>' + esc(emel) + '</b>. Tekan pautan tersebut, kemudian log masuk.</p><button class="btn block" data-act="ke-masuk">Ke log masuk</button></div>';
     }
   }
 
@@ -543,18 +544,18 @@
   }
 
   function renderSetPassword() {
-    $app.innerHTML = '<div class="auth"><div class="auth-logo" role="img" aria-label="Logo EduTrack"></div><h1>Kata laluan baharu</h1>' +
+    $app.innerHTML = '<div class="auth"><div class="auth-logo" role="img" aria-label="Logo RP e-Class"></div><h1>Kata laluan baharu</h1>' +
       '<form class="stack" data-form="laluan-baru" novalidate><label class="field"><span>Kata laluan baharu</span><input class="input" type="password" name="laluan" autocomplete="new-password" required></label><p class="error" data-err></p><button class="btn block" type="submit">Simpan</button></form></div>';
   }
 
   function renderStatus(st) {
     var tunggu = st === 'menunggu';
     $app.innerHTML = '<div class="auth">' +
-      '<div class="auth-logo" role="img" aria-label="Logo EduTrack"></div>' +
+      '<div class="auth-logo" role="img" aria-label="Logo RP e-Class"></div>' +
       '<h1>' + (tunggu ? 'Menunggu kelulusan' : 'Akaun tidak diluluskan') + '</h1>' +
       '<p class="sub">' + (tunggu
         ? 'Terima kasih, ' + esc(S.profil.nama || 'Cikgu') + '. Akaun anda sudah didaftarkan dan sedang menunggu kelulusan admin. Sila cuba semula kemudian.'
-        : 'Admin tidak meluluskan akaun ini. Hubungi admin EduTrack sekolah anda.') + '</p>' +
+        : 'Admin tidak meluluskan akaun ini. Hubungi admin RP e-Class sekolah anda.') + '</p>' +
       (tunggu ? '<button class="btn block" data-act="semak-status">Semak semula</button>' : '') +
       '<button class="btn secondary block" data-act="keluar">Log keluar</button></div>';
   }
@@ -576,7 +577,7 @@
 
   function headerUtama() {
     return '<div class="between">' +
-      '<div class="brand"><span class="brand-mark">' + I.mark + '</span><span class="brand-name">Edu<b>Track</b></span></div>' +
+      '<div class="brand"><span class="brand-mark">' + I.mark + '</span><span class="brand-name">RP <b>e-Class</b></span></div>' +
       '<div class="row" style="gap:8px">' +
         '<button class="icon-btn" data-act="mod" title="Mod cerah / gelap" aria-label="' + (isMod('dark') ? 'Tukar ke mod cerah' : 'Tukar ke mod gelap') + '">' + (isMod('dark') ? I.sun : I.moon) + '</button>' +
         '<button class="icon-btn" data-act="tema" title="Pilih tema warna" aria-label="Pilih tema">' + I.palette + '</button>' +
@@ -638,7 +639,7 @@
   }
 
   function sheetTema() {
-    var tema = pref.get('tema', 'teal');
+    var tema = pref.get('tema', 'rp');
     openSheet('<h2>Tampilan</h2>' +
       '<div class="stack" style="gap:8px"><span class="section-title">Mod</span><div class="seg">' +
         '<button data-act="set-mod" data-mod="light" aria-pressed="' + isMod('light') + '">Cerah</button>' +
@@ -2140,7 +2141,7 @@
   }
 
   function kepalaLaporan(k, an, tajuk) {
-    return '<div class="lap-head"><div class="lap-brand">' + I.mark.replace('width="34" height="34"', 'width="26" height="26"').replace(/#fff"/g, '#0F766E"') + '<span>EduTrack</span></div>' +
+    return '<div class="lap-head"><div class="lap-brand">' + I.mark.replace('width="34" height="34"', 'width="26" height="26"') + '<span>RP e-Class</span></div>' +
       '<div class="lap-title"><b>' + esc(tajuk) + '</b><span>' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + ' · Tempoh: ' + TEMPOH[an.tempoh] + (an.dari ? ' (dari ' + esc(an.dari.split('-').reverse().join('/')) + ')' : '') + '</span></div>' +
       '<div class="lap-meta">Guru: ' + esc(S.profil.nama || '') + '<br>Dicetak: ' + esc(hariIni().split('-').reverse().join('/')) + '</div></div>';
   }
@@ -2200,7 +2201,7 @@
         ulasan: ulasanAuto(lk, x, an.had, tpBab)
       };
       var blob = await lukisRingkasan(d);
-      S.failKongsi = new File([blob], 'EduTrack-' + m.nama.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40) + '.png', { type: 'image/png' });
+      S.failKongsi = new File([blob], 'RP-eClass-' + m.nama.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40) + '.png', { type: 'image/png' });
       var url = URL.createObjectURL(blob);
       openSheet('<div class="between"><h2>Ringkasan ' + esc(namaPendek(m.nama)) + '</h2><button class="icon-sm" data-act="sheet-close" aria-label="Tutup">' + I.close + '</button></div>' +
         '<div class="sheet-scroll"><img src="' + url + '" alt="Ringkasan prestasi ' + esc(m.nama) + '" style="width:100%;border-radius:12px;border:1px solid var(--line)"></div>' +
@@ -2235,8 +2236,8 @@
     H += 110;
     c.width = W; c.height = H;
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#0F766E'; g.fillRect(0, 0, W, 120);
-    g.fillStyle = '#FFFFFF'; g.font = '800 40px ' + F; g.textBaseline = 'middle'; g.fillText('EduTrack', P, 60);
+    g.fillStyle = '#13294F'; g.fillRect(0, 0, W, 120); g.fillStyle = '#F2C200'; g.fillRect(0, 116, W, 4);
+    g.fillStyle = '#FFFFFF'; g.font = '800 40px ' + F; g.textBaseline = 'middle'; g.fillText('RP e-Class', P, 60);
     g.font = '600 28px ' + F; g.textAlign = 'right'; g.fillText('Ringkasan prestasi · ' + hariIni().split('-').reverse().join('/'), W - P, 60); g.textAlign = 'left';
     var y = 190;
     g.textBaseline = 'alphabetic'; g.fillStyle = '#0F172A'; g.font = '800 50px ' + F;
@@ -2252,12 +2253,12 @@
     });
     y += 130 + 20;
     bahagian.forEach(function (s) {
-      y += 56; g.fillStyle = '#0F766E'; g.font = '800 32px ' + F; g.fillText(s[0], P, y); y += 14;
+      y += 56; g.fillStyle = '#13294F'; g.font = '800 32px ' + F; g.fillText(s[0], P, y); y += 14;
       g.fillStyle = '#1E293B';
       s[1].split('\n').forEach(function (l) { balut(l, 30, '500', lebar).forEach(function (b2) { y += 42; g.font = '500 30px ' + F; g.fillText(b2, P, y); }); });
       y += 10;
     });
-    g.fillStyle = '#94A3B8'; g.font = '600 24px ' + F; g.fillText('Guru: ' + (S.profil.nama || '') + ' · Dijana oleh EduTrack', P, H - 44);
+    g.fillStyle = '#94A3B8'; g.font = '600 24px ' + F; g.fillText('Guru: ' + (S.profil.nama || '') + ' · Dijana oleh RP e-Class', P, H - 44);
     return new Promise(function (ok) { c.toBlob(ok, 'image/png'); });
   }
 
@@ -2378,7 +2379,7 @@
       '<div class="card stack" style="padding:16px;gap:10px"><b>Muat turun semua data</b><span class="sub">Satu fail CSV (boleh dibuka dengan Excel atau Google Sheets) mengandungi semua murid, kehadiran, homework, TP dan markah anda. Simpan sebagai salinan pendua, contohnya sebulan sekali.</span><button class="btn secondary" data-act="eksport-csv">' + I.download + ' Muat turun CSV</button></div>' +
       (admin ? '<span class="section-title">Admin</span><div class="card stack" style="padding:16px;gap:12px" data-admin-kod><span class="sub">Memuatkan kod…</span></div><div class="card list-card" data-admin-guru><div class="list-item sub">Memuatkan senarai guru…</div></div>' : '') +
     '</div>';
-    $app.querySelector('.page').insertAdjacentHTML('beforeend', '<p class="sub" style="text-align:center;margin:8px 0 0">EduTrack versi ' + VERSI + '</p>');
+    $app.querySelector('.page').insertAdjacentHTML('beforeend', '<p class="sub" style="text-align:center;margin:8px 0 0">RP e-Class versi ' + VERSI + '</p>');
     if (admin) { muatKod(); muatGuru(); }
   }
 
@@ -2528,7 +2529,7 @@
     return pages.map(function (p) {
       return '<div class="label-page">' + p.map(function (m) {
         return '<div class="label"><div class="qr">' + qrSvg(qrUrl(m.qr_token)) + '</div><div class="txt">' +
-          '<span class="n">' + esc(m.nama) + '</span><span class="k">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</span><span class="b">EduTrack</span></div></div>';
+          '<span class="n">' + esc(m.nama) + '</span><span class="k">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</span><span class="b">RP e-Class</span></div></div>';
       }).join('') + '</div>';
     }).join('');
   }
@@ -2595,7 +2596,7 @@
       if (sibuk) return;
       sibuk = true;
       var t = ambilToken(res && res.data);
-      if (!t) { tunjuk('Ini bukan QR EduTrack.', true); return lepas(); }
+      if (!t) { tunjuk('Ini bukan QR RP e-Class.', true); return lepas(); }
       cariToken(t).then(function (m) {
         if (!m) { tunjuk('Murid ini tiada dalam senarai anda.', true); return lepas(); }
         if (navigator.vibrate) navigator.vibrate(60);
@@ -3201,7 +3202,7 @@
       res[2].forEach(function (r) { if (r.pbd_item) b('PBD', r.kelas_id, r.murid_id, '', r.pbd_item.tajuk, 'TP' + r.tp, ''); });
       res[3].forEach(function (r) { var p = r.penilaian; if (p) b(p.jenis === 'kuiz' ? 'Kuiz' : 'Peperiksaan', p.kelas_id, r.murid_id, p.tarikh, p.tajuk, nomb(r.markah) + '/' + nomb(p.markah_penuh), Math.round(r.markah / p.markah_penuh * 100) + '%'); });
       var csv = '﻿' + baris.map(function (r) { return r.map(sel).join(','); }).join('\r\n');
-      var nama = 'EduTrack-data-' + hariIni() + '.csv';
+      var nama = 'RP-eClass-data-' + hariIni() + '.csv';
       var fail = new File([csv], nama, { type: 'text/csv' });
       var mudahAlih = /Android|iPhone|iPad/.test(navigator.userAgent || '');
       if (mudahAlih && navigator.canShare && navigator.canShare({ files: [fail] })) {
@@ -3230,7 +3231,7 @@
         var el = document.createElement('div');
         el.id = 'versi-baru';
         el.setAttribute('role', 'status');
-        el.innerHTML = '<span>Versi baharu EduTrack tersedia.</span><button type="button">Muat semula</button>';
+        el.innerHTML = '<span>Versi baharu RP e-Class tersedia.</span><button type="button">Muat semula</button>';
         el.querySelector('button').onclick = function () { location.reload(); };
         document.body.appendChild(el);
       }
