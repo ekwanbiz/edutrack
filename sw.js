@@ -1,10 +1,10 @@
 // Service worker RP e-Class (repo edutrack): simpan fail app supaya boleh dibuka tanpa internet.
-const CACHE = 'edutrack-v56'; // sama dengan VERSI dalam app.js dan version.json
+const CACHE = 'edutrack-v57'; // sama dengan VERSI dalam app.js dan version.json
 const FILES = [
   './',
   './index.html',
-  './styles.css?v=56',
-  './app.js?v=56',
+  './styles.css?v=57',
+  './app.js?v=57',
   './config.js',
   './vendor/supabase.js',
   './vendor/qrcode.js',

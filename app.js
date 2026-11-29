@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '56';
+  var VERSI = '57';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3106,11 +3106,6 @@
       '</div>' +
       // Versi 56 (permintaan cikgu): kad Tindakan (PBD + Homework) dibuang dari profil. Data tidak dipadam.
       // Kod kad (muatTindakan / lukisTindakan) dikekalkan supaya mudah dipulihkan jika cikgu mahu semula.
-      '<span class="section-title">Catatan</span>' +
-      '<div class="card stack" style="padding:14px 16px;gap:10px" data-catatan-box>' +
-        '<form class="row" style="gap:8px;align-items:flex-end" data-form="catatan" data-id="' + m.id + '" novalidate><textarea class="input grow catatan-in" name="teks" maxlength="500" rows="1" placeholder="cth. Lupa bawa buku, jumpa ibu bapa…" aria-label="Catatan baharu"></textarea><button class="btn" type="submit" style="min-height:48px">Simpan</button></form>' +
-        '<div data-catatan><span class="sub">Memuatkan…</span></div>' +
-      '</div>' +
       '<span class="section-title">Rekod</span>' +
       '<div class="card list-card">' +
         '<div class="list-item" style="align-items:flex-start">' + logo('attendx', 36) + '<span class="grow" data-prof-hadir><b style="display:block">Kehadiran</b><span class="sub">Memuatkan…</span></span></div>' +
@@ -3119,6 +3114,12 @@
         '<div class="list-item" style="align-items:flex-start">' + logo('assessment', 36) + '<span class="grow" data-prof-as><b style="display:block">Penilaian</b><span class="sub">Memuatkan…</span></span></div>' +
       '</div>' +
       (links.length ? '<button class="btn secondary block" data-act="kongsi-murid" data-id="' + m.id + '">' + I.share + ' Kongsi ringkasan kepada ibu bapa</button>' : '') +
+      // Versi 57 (permintaan cikgu): Catatan di bawah sekali.
+      '<span class="section-title">Catatan</span>' +
+      '<div class="card stack" style="padding:14px 16px;gap:10px" data-catatan-box>' +
+        '<form class="row" style="gap:8px;align-items:flex-end" data-form="catatan" data-id="' + m.id + '" novalidate><textarea class="input grow catatan-in" name="teks" maxlength="500" rows="1" placeholder="cth. Lupa bawa buku, jumpa ibu bapa…" aria-label="Catatan baharu"></textarea><button class="btn" type="submit" style="min-height:48px">Simpan</button></form>' +
+        '<div data-catatan><span class="sub">Memuatkan…</span></div>' +
+      '</div>' +
     '</div>';
     muatHadirMurid(m.id, links);
     muatKrMurid(m.id, links);
