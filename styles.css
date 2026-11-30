@@ -679,3 +679,30 @@ button.aj-sub:active { background: var(--soft); }
 /* Versi 96: tab Tarikh kutipan | Jadual rekod — gaya lembut (kad putih + teks navy) supaya tidak sama dengan butang tindakan navy di atasnya */
 .seg.lembut { margin-top: 4px; }
 .seg.lembut button[aria-pressed="true"] { background: var(--card); color: var(--acc); box-shadow: var(--shadow); font-weight: 800; }
+
+
+/* Perhimpunan Pagi: Kehadiran — senarai baris, tiga jubin, cip sebab */
+.chip-amaran { background: var(--amaran-bg); color: var(--amaran); }
+.chip-ok { background: var(--ok-bg); color: var(--ok); }
+.ax-jubin { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.jubin { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.jubin b { font-family: var(--font-tajuk); font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--text); }
+.jubin span { font-size: 12.5px; color: var(--sub); }
+.jubin.tidak b { color: var(--oren); }
+.ax-senarai { display: flex; flex-direction: column; gap: 8px; }
+.ax-senarai.belum .ax-baris { opacity: .7; }
+.ax-baris { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ax-baris.off { background: var(--oren-bg); border-color: var(--oren-bd); }
+.ax-atas { display: flex; align-items: center; gap: 8px; }
+.ax-nama-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text); text-align: left; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.ax-nama-btn .ax-no { font-style: normal; font-family: var(--font-tajuk); font-weight: 800; font-size: 13px; color: var(--emas-teks); width: 22px; flex: none; }
+.ax-nama-btn .ax-nama { font-size: 15px; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.ax-pilih { display: flex; gap: 6px; flex: none; }
+.ax-b { min-width: 64px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); font-size: 14px; font-weight: 700; }
+.ax-b.hadir[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+.ax-b.tidak[aria-pressed="true"] { background: var(--oren); border-color: var(--oren); color: #fff; }
+[data-mode="dark"] .ax-b.hadir[aria-pressed="true"], [data-mode="dark"] .ax-b.tidak[aria-pressed="true"] { color: #0A1428; }
+.ax-sebab { display: flex; flex-wrap: wrap; gap: 6px; padding-right: 4px; }
+.ax-cip { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--oren-bd); background: var(--card); color: var(--oren); font-size: 13px; font-weight: 700; }
+.ax-cip[aria-pressed="true"] { background: var(--oren); border-color: var(--oren); color: #fff; }
+[data-mode="dark"] .ax-cip[aria-pressed="true"] { color: #0A1428; }

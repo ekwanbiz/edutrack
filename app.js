@@ -1488,7 +1488,7 @@
     var tak = murid.filter(function (m) { return ax.rows[m.id] && ax.rows[m.id].hadir === false; }).length;
     var lepas = tambahHari(ax.tarikh, -1), depan = tambahHari(ax.tarikh, 1);
     $app.innerHTML = '<div class="page">' +
-      '<div class="row"><a class="icon-btn" href="#/kelas/' + k.id + '" aria-label="Kembali">' + I.back + '</a><div class="row" style="gap:10px">' + logo('attendx', 40) + '<div><h2>Kehadiran</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</span></div></div></div>' +
+      kepalaHalaman('#/kelas/' + k.id, 'Kehadiran', esc(k.nama + (k.subjek ? ' · ' + k.subjek : ''))) +
       '<div data-outbox>' + htmlOutbox() + '</div>' +
       (ax.luar ? '<div class="card luar-nota">' + (ax.tahu ? 'Tiada internet. Rekod disimpan dalam telefon dan dihantar automatik bila ada isyarat.' : '<b>Tiada internet</b> dan rekod tarikh ini belum pernah dibuka di telefon ini. Jika kehadiran hari ini sudah direkod sebelum ini (di telefon lain), tunggu ada internet supaya rekod itu tidak tertindih.') + '</div>' : '') +
 
@@ -1498,35 +1498,49 @@
         (ax.tarikh < hari ? '<a class="icon-sm" href="#/modul/attendx/' + k.id + '/' + depan + '" aria-label="Hari seterusnya">' + I.chev + '</a>' : '<span style="width:40px"></span>') +
       '</div>' +
 
-      '<div class="card between" style="padding:14px 16px">' +
-        '<div class="row" style="align-items:baseline;gap:6px"><span style="font-size:30px;font-weight:800;color:var(--acc)" data-ax-hadir>' + (ax.ada ? murid.length - tak : '–') + '</span><span class="sub">/ ' + murid.length + ' hadir</span></div>' +
-        (ax.ada
-          ? (rekodLuar('kehadiran', function (r) { return r.kelas_id === ax.kelasId && r.tarikh === ax.tarikh; }).length
-            ? '<span class="chip" style="background:#FEF3C7;color:#92400E" data-ax-status>⏳ Dalam telefon</span>'
-            : '<span class="chip" style="background:var(--tint-now);color:var(--ok)" data-ax-status>' + I.check + ' Disimpan</span>')
-          : '<span class="chip" style="background:#FEF3C7;color:#92400E" data-ax-status>Belum direkod</span>') +
+      '<div class="ax-jubin">' +
+        '<div class="jubin"><b data-ax-hadir>' + (ax.ada ? murid.length - tak : '–') + '</b><span>Hadir</span></div>' +
+        '<div class="jubin tidak"><b data-ax-tak>' + (ax.ada ? tak : '–') + '</b><span>Tidak hadir</span></div>' +
+        '<div class="jubin"><b>' + murid.length + '</b><span>Jumlah</span></div>' +
       '</div>' +
+      '<div class="between">' + statusAx(ax) + '</div>' +
 
       (murid.length
         ? (!ax.ada
             ? '<button class="btn block" data-act="ax-semua" data-ax-semua>' + I.check + ' Semua hadir</button>' +
-              '<p class="sub" style="margin:0">Tekan <b>Semua hadir</b> dahulu, kemudian tekan nama murid yang tidak hadir.</p>'
-            : '<p class="sub" style="margin:0">Tekan nama murid yang <b>tidak hadir</b>. Tekan lama untuk pilih sebab.</p>') +
-          '<div class="ax-grid' + (ax.ada ? '' : ' belum') + '" data-ax-grid>' + gridAttendX(murid) + '</div>'
+              '<p class="sub" style="margin:0">Tekan <b>Semua hadir</b> dahulu, kemudian tekan <b>Tidak</b> pada murid yang tidak hadir.</p>'
+            : '<p class="sub" style="margin:0">Tekan <b>Hadir</b> atau <b>Tidak</b> pada setiap murid. Untuk tidak hadir, pilih sebab di bawah nama. Tekan nama = tukar pantas; tekan lama = pilih sebab.</p>') +
+          '<span class="seksyen-tajuk">Barisan murid</span>' +
+          '<div class="ax-senarai' + (ax.ada ? '' : ' belum') + '" data-ax-grid>' + gridAttendX(murid) + '</div>'
         : '<div class="card empty"><p class="sub">Belum ada murid dalam kelas ini.</p><a class="btn" href="#/urus/kelas/' + k.id + '/tambah">Tambah murid</a></div>') +
 
-      '<span class="section-title" style="margin-top:6px">Sejarah kehadiran</span>' +
+      '<span class="seksyen-tajuk" style="margin-top:6px">Sejarah kehadiran</span>' +
       '<div data-ax-sejarah>' + htmlSejarah() + '</div>' +
     '</div>';
   }
 
+  function statusAx(ax) {
+    if (!ax.ada) return '<span class="chip chip-amaran" data-ax-status>Belum direkod</span>';
+    var dlm = rekodLuar('kehadiran', function (r) { return r.kelas_id === ax.kelasId && r.tarikh === ax.tarikh; }).length;
+    return dlm ? '<span class="chip chip-amaran" data-ax-status>⏳ Dalam telefon</span>' : '<span class="chip chip-ok" data-ax-status>' + I.check + ' Disimpan</span>';
+  }
+
+  // Senarai baris: nama + butang Hadir/Tidak; jika tidak hadir, cip sebab di bawah. Tekan nama / tekan lama kekal sebagai jalan pintas.
   function gridAttendX(murid) {
     var ax = S.ax;
     return murid.map(function (m, i) {
       var r = ax.rows[m.id], off = r && r.hadir === false, on = ax.ada && !off;
-      return '<button class="ax-kad' + (off ? ' off' : on ? ' on' : '') + '" data-ax-murid="' + m.id + '" aria-pressed="' + !!off + '" aria-label="' + esc(m.nama) + (off ? ', tidak hadir' : on ? ', hadir' : ', belum ditanda') + '">' +
-        '<span class="ax-nama"><i class="ax-no">' + (m.no || i + 1) + '</i><wbr>' + esc(namaGrid(m.nama)) + '</span>' +
-        '<span class="ax-st">' + (off ? '✗ ' + esc(r.sebab || 'Tidak hadir') : on ? '✓ Hadir' : '') + '</span></button>';
+      var sebab = off ? '<div class="ax-sebab" role="group" aria-label="Sebab tidak hadir">' + SEBAB.map(function (s) {
+        return '<button class="ax-cip" data-act="ax-pilih" data-id="' + m.id + '" data-hadir="0" data-sebab="' + esc(s) + '" aria-pressed="' + (r.sebab === s) + '">' + esc(s) + '</button>';
+      }).join('') + '</div>' : '';
+      return '<div class="ax-baris' + (off ? ' off' : on ? ' on' : '') + '">' +
+        '<div class="ax-atas">' +
+          '<button class="ax-nama-btn" data-ax-murid="' + m.id + '" aria-label="' + esc(m.nama) + (off ? ', tidak hadir' : on ? ', hadir' : ', belum ditanda') + '. Tekan untuk tukar, tekan lama untuk sebab"><i class="ax-no">' + (m.no || i + 1) + '</i><span class="ax-nama">' + esc(namaGrid(m.nama)) + '</span></button>' +
+          '<div class="ax-pilih">' +
+            '<button class="ax-b hadir" data-act="ax-pilih" data-id="' + m.id + '" data-hadir="1" aria-pressed="' + !!on + '" aria-label="Hadir: ' + esc(m.nama) + '">Hadir</button>' +
+            '<button class="ax-b tidak" data-act="ax-pilih" data-id="' + m.id + '" data-hadir="0" aria-pressed="' + !!off + '" aria-label="Tidak hadir: ' + esc(m.nama) + '">Tidak</button>' +
+          '</div>' +
+        '</div>' + sebab + '</div>';
     }).join('');
   }
 
@@ -1535,8 +1549,9 @@
     var tak = murid.filter(function (m) { return ax.rows[m.id] && ax.rows[m.id].hadir === false; }).length;
     var g = $app.querySelector('[data-ax-grid]'); if (g) g.innerHTML = gridAttendX(murid);
     var h = $app.querySelector('[data-ax-hadir]'); if (h) h.textContent = ax.ada ? String(murid.length - tak) : '–';
+    var th = $app.querySelector('[data-ax-tak]'); if (th) th.textContent = ax.ada ? String(tak) : '–';
     var stc = $app.querySelector('[data-ax-status]');
-    if (stc && ax.ada) { var dlm = rekodLuar('kehadiran', function (r) { return r.kelas_id === ax.kelasId && r.tarikh === ax.tarikh; }).length; stc.outerHTML = dlm ? '<span class="chip" style="background:#FEF3C7;color:#92400E" data-ax-status>⏳ Dalam telefon</span>' : '<span class="chip" style="background:var(--tint-now);color:var(--ok)" data-ax-status>' + I.check + ' Disimpan</span>'; }
+    if (stc && ax.ada) stc.outerHTML = statusAx(ax);
   }
 
   /* Simpan satu murid. Jika hari ini belum direkod, cipta rekod untuk SEMUA murid sekali gus. */
