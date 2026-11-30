@@ -1676,7 +1676,7 @@
     openSheet('<h2>' + esc(m.nama) + '</h2><p class="sub" style="margin:0">' + esc(labelTarikh(S.ax.tarikh, true)) + '</p>' +
       '<div class="stack" style="gap:8px">' +
         '<button class="btn secondary block" data-act="ax-pilih" data-id="' + m.id + '" data-hadir="1">Hadir</button>' +
-        '<button class="btn block" style="background:#EA580C" data-act="ax-pilih" data-id="' + m.id + '" data-hadir="0">Tidak hadir (tiada sebab)</button>' +
+        '<button class="btn block" style="background:var(--oren);color:var(--on-navy)" data-act="ax-pilih" data-id="' + m.id + '" data-hadir="0">Tidak hadir (tiada sebab)</button>' +
         '<span class="section-title" style="margin-top:6px">Tidak hadir kerana</span>' +
         '<div class="theme-grid">' + SEBAB.map(function (s) {
           var on = r && r.hadir === false && r.sebab === s;
@@ -1759,7 +1759,7 @@
       (tab === 'buku' ? senaraiBukuHtml(k, list, bukuJadual) : list.length ? '<div class="card list-card">' + list.map(function (t) {
         var info = t.ditanda ? t.siap + '/' + bil + ' ' + kt.ya.toLowerCase() : 'Belum ditanda';
         return '<a class="list-item" href="#/modul/tasktrack/' + k.id + '/' + t.id + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(t.tajuk) + '</b><span class="sub">' + esc(tab === 'buku' ? labelTarikh(t.tarikh, true) : labelBeriHantar(t)) + ' · ' + info + '</span></span>' +
-          (t.tidak_siap ? '<span class="chip" style="background:#FFEDD5;color:#C2410C">' + t.tidak_siap + (tab === 'buku' ? ' tak hantar' : ' tak siap') + '</span>' : (t.ditanda ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)">' + I.check + '</span>' : '')) +
+          (t.tidak_siap ? '<span class="chip chip-oren">' + t.tidak_siap + (tab === 'buku' ? ' tak hantar' : ' tak siap') + '</span>' : (t.ditanda ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)">' + I.check + '</span>' : '')) +
           '<span class="muted">' + I.chev + '</span></a>';
       }).join('') + '</div>'
       : '<div class="card empty"><p class="sub">Belum ada homework. Tekan <b>+ Homework baharu</b> untuk mula.</p></div>') +
@@ -1800,7 +1800,7 @@
     return '<div class="card list-card">' + buku.map(function (b) {
       var akhir = b.kutipan.filter(function (t) { return t.tarikh === b.akhir; })[0] || {};
       return '<a class="list-item" href="#/buku/' + k.id + '/' + encodeURIComponent(b.kunci) + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(b.nama) + '</b><span class="sub">' + (b.kutipan.length ? b.kutipan.length + ' kutipan · terakhir ' + esc(labelTarikh(b.akhir, true)) : 'Belum ada kutipan') + '</span></span>' +
-        (akhir.tidak_siap ? '<span class="chip" style="background:#FFEDD5;color:#C2410C">' + akhir.tidak_siap + ' tak hantar</span>' : '') +
+        (akhir.tidak_siap ? '<span class="chip chip-oren">' + akhir.tidak_siap + ' tak hantar</span>' : '') +
         '<span class="muted">' + I.chev + '</span></a>';
     }).join('') + '</div>';
   }
@@ -1815,7 +1815,7 @@
   var ST_BUKU = {
     hantar: { kata: 'Hantar', simbol: '✓', bg: '#DCFCE7', fg: '#166534', siap: true, ket: null },
     lewat: { kata: 'Lewat', simbol: '⏱', bg: '#FEF9C3', fg: '#854D0E', siap: true, ket: 'lewat' },
-    tak: { kata: 'Tidak hantar', simbol: '✗', bg: '#FFEDD5', fg: '#C2410C', siap: false, ket: null },
+    tak: { kata: 'Tidak hantar', simbol: '✗', bg: 'var(--oren-bg)', fg: 'var(--oren)', siap: false, ket: null },
     kecuali: { kata: 'Dikecualikan', simbol: '–', bg: '#E2E8F0', fg: '#334155', siap: false, ket: 'kecuali' }
   };
 
@@ -1882,7 +1882,7 @@
         murid.forEach(function (m) { var v = p[m.id]; if (v) { c[v]++; ada++; } });
         var info = ada ? (c.hantar + c.lewat) + '/' + murid.length + ' hantar' + (c.lewat ? ' · ' + c.lewat + ' lewat' : '') + (c.kecuali ? ' · ' + c.kecuali + ' dikecualikan' : '') : 'Belum ditanda';
         return '<div class="kutipan-baris"><a class="list-item" href="#/modul/tasktrack/' + k.id + '/' + t.id + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(labelTarikh(t.tarikh, true)) + '</b><span class="sub">' + info + '</span></span>' +
-          (c.tak ? '<span class="chip" style="background:#FFEDD5;color:#C2410C">' + c.tak + ' tak hantar</span>' : ada ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)">' + I.check + '</span>' : '') +
+          (c.tak ? '<span class="chip chip-oren">' + c.tak + ' tak hantar</span>' : ada ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)">' + I.check + '</span>' : '') +
           '</a><button class="icon-sm kutipan-menu" data-act="kutipan-menu" data-id="' + t.id + '" aria-label="Tukar tarikh atau padam kutipan ' + esc(labelTarikh(t.tarikh, true)) + '">⋯</button></div>';
       }).join('') + '</div>';
     } else {
@@ -2148,7 +2148,7 @@
         '<button class="icon-sm" data-act="tt-ubah" aria-label="Ubah tajuk dan tarikh">' + I.edit + '</button><button class="icon-sm" data-act="tt-padam" aria-label="Padam tugasan" style="color:var(--danger)">' + I.trash + '</button></div>' +
       '<div class="card between" style="padding:14px 16px">' +
         '<div class="row" style="align-items:baseline;gap:6px"><span style="font-size:30px;font-weight:800;color:var(--acc)" data-tt-siap>' + (c.mula ? c.siap : '–') + '</span><span class="sub">/ ' + c.murid.length + ' ' + kt.ya.toLowerCase() + '</span></div>' +
-        (c.tak ? '<span class="chip" style="background:#FFEDD5;color:#C2410C" data-tt-tak>' + c.tak + ' ' + kt.tak.toLowerCase() + (c.kecuali ? ' · ' + c.kecuali + ' dikecualikan' : '') + '</span>' : c.mula && !c.kosong ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)" data-tt-tak>' + I.check + ' ' + kt.semua + '</span>' : '<span class="chip" style="background:#FEF3C7;color:#92400E" data-tt-tak>' + (c.mula ? c.kosong + ' belum ditanda' : 'Belum ditanda') + '</span>') +
+        (c.tak ? '<span class="chip chip-oren" data-tt-tak>' + c.tak + ' ' + kt.tak.toLowerCase() + (c.kecuali ? ' · ' + c.kecuali + ' dikecualikan' : '') + '</span>' : c.mula && !c.kosong ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)" data-tt-tak>' + I.check + ' ' + kt.semua + '</span>' : '<span class="chip" style="background:#FEF3C7;color:#92400E" data-tt-tak>' + (c.mula ? c.kosong + ' belum ditanda' : 'Belum ditanda') + '</span>') +
       '</div>' +
       (c.murid.length
         ? '<div class="tt-aksi">' +
