@@ -26,13 +26,15 @@
   var THEMES = [
     { id: 'rp', nama: 'Biru Sekolah', color: '#13294F' }
   ];
+  // Warna kelas (Perhimpunan Pagi): 6 warna pepejal, putih/emas atasnya >= 4.5:1 (disemak tools/semak-kontras.mjs).
+  // 'g' dikekalkan sebagai nama medan (kini warna pepejal) supaya semua kod 'background:' + w.g terus berfungsi.
   var WARNA = [
-    { g: 'linear-gradient(135deg,#2DD4BF,#0F766E)', dot: '#FACC15', d2: '#F472B6' },
-    { g: 'linear-gradient(135deg,#A78BFA,#5B4BE0)', dot: '#F472B6', d2: '#FACC15' },
-    { g: 'linear-gradient(135deg,#FDBA74,#EA580C)', dot: '#38BDF8', d2: '#FDE68A' },
-    { g: 'linear-gradient(135deg,#F9A8D4,#DB2777)', dot: '#FDE68A', d2: '#38BDF8' },
-    { g: 'linear-gradient(135deg,#7DD3FC,#2563EB)', dot: '#86EFAC', d2: '#F472B6' },
-    { g: 'linear-gradient(135deg,#86EFAC,#15803D)', dot: '#F472B6', d2: '#FDE68A' }
+    { g: '#13294F', fg: '#F2C200' },
+    { g: '#1F6B45', fg: '#FFFFFF' },
+    { g: '#9A3412', fg: '#FFFFFF' },
+    { g: '#5B3A9A', fg: '#FFFFFF' },
+    { g: '#0E6B73', fg: '#FFFFFF' },
+    { g: '#8B1E3F', fg: '#FFFFFF' }
   ];
   function warna(i) { return WARNA[((i || 0) % WARNA.length + WARNA.length) % WARNA.length]; }
 
@@ -205,6 +207,26 @@
     google: '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
     mark: '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="rpn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A4D8F"/><stop offset="1" stop-color="#13294F"/></linearGradient><linearGradient id="rpy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE14D"/><stop offset="1" stop-color="#F2C200"/></linearGradient><clipPath id="rpc"><rect width="64" height="64" rx="18"/></clipPath></defs><g clip-path="url(#rpc)"><rect width="64" height="64" fill="url(#rpn)"/><path d="M38 64L64 38V64Z" fill="url(#rpy)"/></g><g fill="none" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(32 31) scale(0.84) translate(-32.5 -32)"><path stroke="#fff" d="M14 46V18h8.5a7 7 0 0 1 0 14H14M23 32l6.5 14"/><path stroke="#fff" d="M36.5 46V18H45a7 7 0 0 1 0 14h-8.5"/></g></svg>', // logo RP e-Class (versi 35, Konsep A)
     qr: '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gq" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#6366F1"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#gq)"/><rect x="13" y="13" width="15" height="15" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="18.5" y="18.5" width="4" height="4" rx="1" fill="#fff"/><rect x="36" y="13" width="15" height="15" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="41.5" y="18.5" width="4" height="4" rx="1" fill="#fff"/><rect x="13" y="36" width="15" height="15" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/><rect x="18.5" y="41.5" width="4" height="4" rx="1" fill="#fff"/><rect x="36" y="36" width="6" height="6" rx="1.5" fill="#FACC15"/><rect x="45" y="45" width="6" height="6" rx="1.5" fill="#fff"/><rect x="45" y="36" width="6" height="6" rx="1.5" fill="#fff"/><rect x="36" y="45" width="6" height="6" rx="1.5" fill="#F472B6"/></svg>'
+  };
+
+  var IK_MODUL = {
+    attendx: '<path d="M4 12l4 4 8-9M14 16l2 2 4-5"/>',
+    tasktrack: '<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+    assessment: '<path d="M5 21V10M12 21V4M19 21v-7"/>',
+    profil: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    pengajaran: '<path d="M4 19h16M6 15l4-4 3 3 5-6"/>',
+    jadual: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    analisis: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h4"/>',
+    urus: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'
+  };
+  // 4 modul harian = navy + emas; 4 modul sekunder = lembut (keputusan mockup Perhimpunan Pagi).
+  function ikonModul(id) {
+    var utama = ['attendx', 'tasktrack', 'assessment', 'profil'].indexOf(id) >= 0;
+    return '<span class="mikon ' + (utama ? 'utama' : 'sekunder') + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IK_MODUL[id] + '</svg></span>';
+  }
+  var IK = {
+    imbas: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>',
+    kalendar: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
   };
 
   function logo(id, size) {
@@ -642,14 +664,20 @@
   ];
 
   function headerUtama() {
-    // Versi 67 (permintaan cikgu: header lebih profesional): bar navy penuh lebar, garis kuning sekolah di bawah,
-    // logo + nama app + nama sekolah; butang mod & inisial dalam gaya bar.
-    return '<header class="app-bar">' +
+    // Perhimpunan Pagi: bar navy penuh lebar, garis emas 4 px, segitiga emas di sudut kanan atas.
+    return '<header class="app-bar"><span class="segitiga" aria-hidden="true"></span>' +
       '<div class="brand"><span class="brand-mark">' + I.mark + '</span><span class="brand-teks"><span class="brand-name">RP <b>e-Class</b></span><span class="brand-sek">SMK Rantau Panjang, Klang</span></span></div>' +
-      '<div class="row" style="gap:8px">' +
+      '<div class="row kanan" style="gap:8px">' +
         '<button class="icon-btn" data-act="mod" title="Mod cerah / gelap" aria-label="' + (isMod('dark') ? 'Tukar ke mod cerah' : 'Tukar ke mod gelap') + '">' + (isMod('dark') ? I.sun : I.moon) + '</button>' +
         '<a class="avatar-btn" href="#/urus" aria-label="Akaun saya" title="Akaun saya">' + esc(inisial(S.profil.nama)) + '</a>' +
       '</div></header>';
+  }
+
+  // Kepala halaman dalam (modul): bar navy + butang Kembali. Struktur '.row > .icon-btn[aria-label^=Kembali]' dikekalkan
+  // supaya tekan tajuk = Kembali (versi 17) masih berfungsi.
+  function kepalaHalaman(balik, tajuk, sub, aria) {
+    return '<header class="app-bar kepala-modul"><div class="row"><a class="icon-btn" href="' + balik + '" aria-label="' + (aria || 'Kembali') + '">' + I.back + '</a>' +
+      '<div class="kepala-teks"><h2>' + tajuk + '</h2>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</div></div></header>';
   }
 
   function renderHome() {
@@ -660,14 +688,15 @@
     var nama = (S.profil.nama || '').replace(/^\s*(cikgu|cg\.?|teacher)\s+/i, '').split(/\s+/)[0] || '';
     $app.innerHTML = '<div class="page">' +
       headerUtama() +
-      '<div><p class="sub" style="margin:0">' + hari + ', ' + now.getDate() + ' ' + bulan + '</p><h1 style="font-size:22px">' + ucapan + (nama ? ', Cikgu ' + esc(nama) : '') + '</h1></div>' +
+      '<div class="salam"><span class="salam-tarikh">' + hari + ' · ' + now.getDate() + ' ' + bulan + '</span><h1>' + ucapan + (nama ? ', Cikgu ' + esc(nama) : '') + '</h1>' +
+        (S.kelas.length ? '<p class="salam-sub">Barisan kelas anda sudah sedia.</p>' : '') + '</div>' +
       // Versi 66 (permintaan cikgu): kata-kata hikmah di halaman utama dibuang.
       '<label class="search">' + I.search + '<span class="sr">Cari murid atau kelas</span><input type="search" data-input="cari" placeholder="Cari murid atau kelas" value="' + esc(S.q) + '" autocomplete="off"></label>' +
-      '<div class="between"><span class="sub">' + S.kelas.length + ' kelas · ' + muridAktif().length + ' murid</span>' + savedChip() + '</div>' +
+      '<div class="between"><span class="seksyen-tajuk">Barisan kelas</span>' + savedChip() + '</div>' +
       '<div class="stack" data-home-list>' + homeList() + '</div>' +
-      // Versi 73 (permintaan cikgu): jadual di bawah halaman utama — senang buka & lihat kelas hari itu.
+      '<span class="sub">' + S.kelas.length + ' kelas · ' + muridAktif().length + ' murid</span>' +
       // Versi 74 (permintaan cikgu): bawah sekali hanya SATU butang → gambar jadual penuh skrin (landskap, lihat sahaja).
-      '<a class="hj-btn" href="#/jadual-lihat">' + logo('jadual', 40) + '<span class="grow"><b>Jadual saya</b><span class="sub">Lihat jadual minggu ini</span></span>' + I.chev + '</a>' +
+      '<a class="hj-btn" href="#/jadual-lihat"><span class="hj-ikon">' + IK.kalendar + '</span><span class="grow"><b>Jadual saya</b><span class="sub">Lihat jadual minggu ini</span></span>' + I.chev + '</a>' +
     '</div>';
   }
 
@@ -759,6 +788,15 @@
     return '<span class="saved' + (on ? '' : ' off') + '" data-saved>' + (on ? I.check + 'Semua rekod disimpan' : 'Luar talian') + '</span>';
   }
 
+  // Susunan kelas: disemat dahulu, kemudian ikut tarikh cipta. Nombor "Barisan 01, 02…" mengikut susunan ini.
+  function kelasTersusun() {
+    return S.kelas.slice().sort(function (a, b) { return (b.disemat - a.disemat) || (new Date(a.dicipta) - new Date(b.dicipta)); });
+  }
+  function nomborBarisan(id) {
+    var n = kelasTersusun().findIndex(function (k) { return k.id === id; }) + 1;
+    return (n < 10 ? '0' : '') + n;
+  }
+
   function homeList() {
     var q = S.q.trim().toLowerCase(), out = '';
     if (q) {
@@ -772,22 +810,22 @@
         }).join('');
       }
     }
-    var ks = S.kelas.slice()
-      .sort(function (a, b) { return (b.disemat - a.disemat) || (new Date(a.dicipta) - new Date(b.dicipta)); })
+    var ks = kelasTersusun()
       .filter(function (k) { return !q || (k.nama + ' ' + k.subjek).toLowerCase().indexOf(q) >= 0; });
-    out += '<div class="between"><span class="section-title">Kelas saya</span><button class="btn ghost" data-act="tambah-kelas">+ Tambah</button></div>';
     if (!S.kelas.length) {
       out += '<div class="card empty"><span style="font-size:0">' + logo('urus', 56) + '</span><h2>Mula dengan kelas pertama</h2><p class="sub">Tambah kelas dan subjek yang cikgu ajar, kemudian masukkan senarai murid.</p><button class="btn" data-act="tambah-kelas">Tambah kelas</button></div>';
     } else if (!ks.length && !out.match(/murid-row/)) {
       out += '<p class="sub">Tiada kelas atau murid sepadan.</p>';
     }
-    out += ks.map(function (k) {
+    out += ks.map(function (k, no) {
       var w = warna(k.warna);
       return '<div class="card kelas-card"><a class="kelas-link" href="#/kelas/' + k.id + '">' +
-        '<span class="kelas-av" style="background:' + w.g + ';--dot:' + w.dot + '"><span>' + esc(kodKelas(k.nama)) + '</span></span>' +
+        '<span class="kelas-no" aria-hidden="true">' + (no < 9 ? '0' : '') + (no + 1) + '</span>' +
+        '<span class="kelas-av" style="background:' + w.g + ';color:' + w.fg + '"><span>' + esc(kodKelas(k.nama)) + '</span></span>' +
         '<span class="grow"><span class="kelas-name" style="display:block">' + esc(k.nama) + '</span><span class="sub">' + esc((k.subjek ? k.subjek + ' · ' : '') + bilMurid(k.id) + ' murid') + '</span></span></a>' +
         '<button class="pin' + (k.disemat ? ' on' : '') + '" data-act="pin" data-id="' + k.id + '" aria-pressed="' + !!k.disemat + '" aria-label="' + (k.disemat ? 'Nyahsemat kelas' : 'Semat kelas di atas') + '">' + I.pin(k.disemat) + '</button></div>';
     }).join('');
+    if (S.kelas.length && !q) out += '<button class="tambah-baris" data-act="tambah-kelas">+ Tambah kelas</button>';
     return out;
   }
 
@@ -1243,25 +1281,23 @@
     S.kelasTerakhir = k.id;
     var w = warna(k.warna), bil = bilMurid(k.id);
     $app.innerHTML = '<div class="page">' +
-      '<div class="banner" style="background:' + w.g + '">' +
-        '<span class="deco" style="right:-26px;top:-30px;width:120px;height:120px;background:' + w.dot + ';opacity:.9"></span>' +
-        '<span class="deco" style="right:58px;bottom:-34px;width:74px;height:74px;background:' + w.d2 + ';opacity:.85"></span>' +
-        '<div class="row" style="gap:12px;align-items:flex-start">' +
-          '<a class="banner-btn" href="#/" aria-label="Kembali ke senarai kelas">' + I.back + '</a>' +
-          '<div class="grow stack" style="gap:6px"><h1>' + esc(k.nama) + '</h1><div class="row" style="gap:6px;flex-wrap:wrap">' +
+      '<section class="banner">' +
+        '<span class="segitiga bawah" style="--seg:110px" aria-hidden="true"></span>' +
+        '<div class="row banner-atas"><a class="icon-btn" href="#/" aria-label="Kembali ke senarai kelas">' + I.back + '</a><span class="banner-barisan">BARISAN ' + nomborBarisan(k.id) + '</span></div>' +
+        '<div class="grow stack" style="gap:8px"><div class="row" style="gap:12px"><span class="kelas-av" style="width:48px;height:48px;background:' + w.g + ';color:' + w.fg + '"><span>' + esc(kodKelas(k.nama)) + '</span></span><h1>' + esc(k.nama) + '</h1></div>' +
+          '<div class="row" style="gap:8px;flex-wrap:wrap">' +
             (k.subjek ? '<span class="chip pill">' + esc(k.subjek) + '</span>' : '') +
             '<button class="chip pill-btn" data-act="senarai-murid" data-id="' + k.id + '">' + bil + ' murid ' + I.chev.replace('width="18" height="18"', 'width="12" height="12"') + '</button></div></div>' +
           // Versi 53 (permintaan cikgu): butang carian bulat di kanan banner dibuang. Cari murid masih melalui cip "n murid" (senarai ada kotak carian).
-        '</div>' +
-      '</div>' +
+      '</section>' +
       '<div class="notif-bar" data-notif hidden></div>' +
       '<div class="modul-grid">' + MODUL.map(function (m) {
-        var inner = logo(m.id, 64) + '<strong>' + m.nama + '</strong><small>' + m.desc + '</small>';
+        var inner = ikonModul(m.id) + '<span class="mteks"><strong>' + m.nama + '</strong><small>' + m.desc + '</small></span>';
         if (m.id === 'urus') return '<a class="modul" href="#/urus/kelas/' + k.id + '">' + inner + '</a>';
         if (m.id === 'profil') return '<button class="modul" data-act="senarai-murid" data-id="' + k.id + '">' + inner + '</button>';
         return '<a class="modul" href="#/modul/' + m.id + '/' + k.id + '">' + inner + '</a>';
       }).join('') + '</div>' +
-      '<div class="scan-wrap"><button class="scan-btn" data-act="scan">' + I.qr + 'Scan profil murid</button></div>' +
+      '<div class="scan-wrap"><button class="scan-btn" data-act="scan">' + IK.imbas + 'Scan profil murid</button></div>' +
     '</div>';
     muatNotif(k.id);
   }
@@ -1271,9 +1307,9 @@
      Kiraan dari pangkalan data (RPC ikut RLS guru). */
   // Tahap warna (ditetapkan cikgu, versi 27). Ambang: [kuning, oren, merah].
   var TAHAP = [
-    { id: 'kuning', ikon: '○', kata: 'Perhati', no: '#A16207', bg: '#FEF9C3', bd: '#FACC15' },
-    { id: 'oren', ikon: '●', kata: 'Pantau', no: '#C2410C', bg: '#FFEDD5', bd: '#FB923C' },
-    { id: 'merah', ikon: '⚠', kata: 'Tindakan segera', no: '#B91C1C', bg: '#FEE2E2', bd: '#F87171' }
+    { id: 'kuning', ikon: '○', kata: 'Perhati', no: 'var(--amaran)', bg: 'var(--amaran-bg)', bd: 'var(--amaran-bd)' },
+    { id: 'oren', ikon: '●', kata: 'Pantau', no: 'var(--oren)', bg: 'var(--oren-bg)', bd: 'var(--oren-bd)' },
+    { id: 'merah', ikon: '⚠', kata: 'Tindakan segera', no: 'var(--bahaya)', bg: 'var(--bahaya-bg)', bd: 'var(--bahaya-bd)' }
   ];
   var NOTIF = [
     { id: 'lama', label: 'Tak hadir', had: [3, 5, 7], unit: 'hari', ikutMurid: true,
@@ -1319,8 +1355,8 @@
     el.hidden = !d.kotak.length;
     el.innerHTML = d.kotak.map(function (x) {
       var w = TAHAP[x.t];
-      return '<button class="alert" data-act="notif" data-jenis="' + x.n.id + '" data-id="' + kelasId + '" data-tahap="' + w.id + '" style="background:' + w.bg + ';box-shadow:inset 0 0 0 2px ' + w.bd + '" aria-label="' + x.n.label + ': ' + x.bil + ' murid, ' + w.kata + '">' +
-        '<b style="color:' + w.no + '"><i class="tahap-ikon" aria-hidden="true">' + w.ikon + '</i>' + x.bil + '</b><span class="notif-teks"><span>' + x.n.label + '</span><small class="tahap-kata" style="color:' + w.no + '">' + w.kata + '</small></span></button>';
+      return '<button class="alert" data-act="notif" data-jenis="' + x.n.id + '" data-id="' + kelasId + '" data-tahap="' + w.id + '" style="background:' + w.bg + ';border-color:' + w.bd + ';color:' + w.no + '" aria-label="' + x.n.label + ': ' + x.bil + ' murid, ' + w.kata + '">' +
+        '<b><i class="tahap-ikon" aria-hidden="true">' + w.ikon + '</i>' + x.bil + '</b><span class="notif-teks"><span>' + x.n.label + '</span><small class="tahap-kata">' + w.kata + '</small></span></button>';
     }).join('');
   }
   function cipTahap(t, teks) {
@@ -1669,7 +1705,7 @@
 
   /* ---------- TaskTrack: senarai tugasan ---------- */
   function kepalaModul(k, id, nama, balik) {
-    return '<div class="row"><a class="icon-btn" href="' + (balik || '#/kelas/' + k.id) + '" aria-label="Kembali">' + I.back + '</a><div class="row" style="gap:10px">' + logo(id, 40) + '<div><h2>' + nama + '</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</span></div></div></div>';
+    return kepalaHalaman(balik || '#/kelas/' + k.id, nama, esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')));
   }
 
   /* Dua jenis tugasan: 'kr' homework, 'buku' kutip buku (tidak semestinya homework). */
@@ -3228,7 +3264,7 @@
       isi = '<div class="between"><span class="sub">' + S.kelas.length + ' kelas</span><button class="btn ghost" data-act="tambah-kelas">+ Tambah kelas</button></div>' +
       (S.kelas.length ? '<div class="card list-card">' + S.kelas.map(function (k) {
         var w = warna(k.warna);
-        return '<a class="list-item" href="#/urus/kelas/' + k.id + '"><span class="kelas-av" style="width:40px;height:40px;border-radius:13px;font-size:14px;background:' + w.g + ';--dot:' + w.dot + '"><span>' + esc(kodKelas(k.nama)) + '</span></span><span class="grow"><b style="display:block">' + esc(k.nama) + '</b><span class="sub">' + esc((k.subjek ? k.subjek + ' · ' : '') + bilMurid(k.id) + ' murid') + '</span></span><span class="muted">' + I.chev + '</span></a>';
+        return '<a class="list-item" href="#/urus/kelas/' + k.id + '"><span class="kelas-av" style="width:40px;height:40px;border-radius:12px;font-size:14px;background:' + w.g + ';color:' + w.fg + '"><span>' + esc(kodKelas(k.nama)) + '</span></span><span class="grow"><b style="display:block">' + esc(k.nama) + '</b><span class="sub">' + esc((k.subjek ? k.subjek + ' · ' : '') + bilMurid(k.id) + ' murid') + '</span></span><span class="muted">' + I.chev + '</span></a>';
       }).join('') + '</div>' : '<p class="sub">Belum ada kelas.</p>');
     } else if (tab === 'data') {
       isi = '<div class="card stack" style="padding:16px;gap:10px"><b>Muat turun semua data</b><span class="sub">Satu fail CSV (boleh dibuka dengan Excel atau Google Sheets) mengandungi semua murid, kehadiran, homework, TP dan markah anda. Simpan sebagai salinan pendua, contohnya sebulan sekali.</span><button class="btn secondary" data-act="eksport-csv">' + I.download + ' Muat turun CSV</button></div>';
