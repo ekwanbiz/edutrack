@@ -13,7 +13,12 @@ const FILES = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/logo.svg'
+  './icons/logo.svg',
+  './fonts/atkinson-hyperlegible-latin-400-normal.woff2',
+  './fonts/atkinson-hyperlegible-latin-700-normal.woff2',
+  './fonts/bricolage-grotesque-latin-500-normal.woff2',
+  './fonts/bricolage-grotesque-latin-700-normal.woff2',
+  './fonts/bricolage-grotesque-latin-800-normal.woff2'
 ];
 
 self.addEventListener('install', (e) => {

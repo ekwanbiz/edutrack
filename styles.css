@@ -1,26 +1,36 @@
-/* ===== Tema ===== */
+/* ===== Perhimpunan Pagi: fon + token (versi reka 2026-11-30) ===== */
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-style: normal; font-display: swap; src: url('fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; font-style: normal; font-display: swap; src: url('fonts/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 500; font-style: normal; font-display: swap; src: url('fonts/bricolage-grotesque-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 700; font-style: normal; font-display: swap; src: url('fonts/bricolage-grotesque-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 800; font-style: normal; font-display: swap; src: url('fonts/bricolage-grotesque-latin-800-normal.woff2') format('woff2'); }
+/* TOKEN-MULA */
 :root {
-  --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --accent: #0F766E; --accent-soft: #5EEAD4; --grad: linear-gradient(135deg, #2DD4BF, #0F766E);
-  --tint: #E6F6F3; --tint-dark: #123A38;
-  --bg-light: #F4F5F7; --bg-dark: #0B1220; --card-dark: #172033;
-  --danger: #DC2626; --ok: #047857;
-}
-[data-theme="rp"] { --accent: #1E3A70; --accent-soft: #FCD34D; --grad: linear-gradient(135deg, #2A4D8F, #13294F); --tint: #E6ECF7; --tint-dark: #1A2A4A; --bg-light: #F3F5FA; --bg-dark: #0B1220; --card-dark: #172033; }
-[data-theme="ungu"] { --accent: #6D28D9; --accent-soft: #C4B5FD; --grad: linear-gradient(135deg, #A78BFA, #6D28D9); --tint: #EDE9FE; --tint-dark: #2E2552; --bg-light: #F5F3FF; --bg-dark: #120E22; --card-dark: #211A38; }
-[data-theme="oren"] { --accent: #C2410C; --accent-soft: #FDBA74; --grad: linear-gradient(135deg, #FDBA74, #C2410C); --tint: #FFEDD5; --tint-dark: #3D2814; --bg-light: #FFF7ED; --bg-dark: #17100A; --card-dark: #2A1D12; }
-[data-theme="biru"] { --accent: #1D4ED8; --accent-soft: #93C5FD; --grad: linear-gradient(135deg, #7DD3FC, #1D4ED8); --tint: #DBEAFE; --tint-dark: #1C2E55; --bg-light: #EFF6FF; --bg-dark: #0A1224; --card-dark: #16223D; }
-
-:root {
-  --bg: var(--bg-light); --card: #FFFFFF; --text: #0F172A; --sub: #475569; --muted: #94A3B8;
-  --line: #E5E7EB; --soft: #F1F5F9; --acc: var(--accent); --tint-now: var(--tint);
-  --shadow: 0 1px 2px rgba(15,23,42,.05), 0 4px 14px rgba(15,23,42,.04);
+  --font: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-tajuk: 'Bricolage Grotesque', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --navy: #13294F; --navy-2: #1B3463; --navy-3: #2A4D8F; --navy-garis: #2E4A82;
+  --emas: #F2C200; --emas-teks: #7A5C00;
+  --on-navy: #FFFFFF; --on-navy-sub: #C9D3EA;
+  --bg: #F3F5FA; --card: #FFFFFF; --line: #D5DCEB; --soft: #E8ECF6;
+  --text: #12182B; --sub: #4A5470; --muted: #66708A;
+  --acc: #13294F; --btn-bg: #13294F; --btn-fg: #FFFFFF;
+  --ok: #1F6B45; --ok-bg: #E3F4EA; --bahaya: #B42318; --bahaya-bg: #FEF4F3;
+  --amaran: #7A4B00; --amaran-bg: #FEF3C7; --oren: #9A3412; --oren-bg: #FFEDD5;
+  --shadow: 0 1px 2px rgba(18,24,43,.05), 0 4px 14px rgba(18,24,43,.05);
+  /* alias lama (dibuang apabila modul siap dimigrasi) */
+  --accent: var(--btn-bg); --accent-soft: var(--emas); --tint: var(--soft); --tint-now: var(--soft);
+  --danger: var(--bahaya); --grad: var(--navy);
 }
 [data-mode="dark"] {
-  --bg: var(--bg-dark); --card: var(--card-dark); --text: #F1F5F9; --sub: #94A3B8; --muted: #64748B;
-  --line: #273248; --soft: #0F172A; --acc: var(--accent-soft); --tint-now: var(--tint-dark);
-  --shadow: none; --ok: #6EE7B7;
+  --navy: #0F1C36; --bg: #0A1428; --card: #12213F; --line: #26395F; --soft: #1B2B4D;
+  --text: #EEF2FA; --sub: #AAB6D0; --muted: #8D9AB8;
+  --emas-teks: #F2C200; --acc: #F2C200; --btn-bg: #2A4D8F; --btn-fg: #FFFFFF;
+  --ok: #6EE7B7; --ok-bg: #0E2B20; --bahaya: #FDA29B; --bahaya-bg: #3A1512;
+  --amaran: #FDE68A; --amaran-bg: #3B2A08; --oren: #FDBA74; --oren-bg: #3D2814;
+  --shadow: none;
 }
+/* TOKEN-TAMAT */
+h1, h2, .brand-name { font-family: var(--font-tajuk); }
 
 /* ===== Asas ===== */
 * { box-sizing: border-box; }
@@ -641,4 +651,4 @@ button.aj-sub:active { background: var(--soft); }
 
 /* Versi 96: tab Tarikh kutipan | Jadual rekod — gaya lembut (kad putih + teks navy) supaya tidak sama dengan butang tindakan navy di atasnya */
 .seg.lembut { margin-top: 4px; }
-.seg.lembut button[aria-pressed="true"] { background: var(--card); color: var(--accent); box-shadow: var(--shadow); font-weight: 800; }
+.seg.lembut button[aria-pressed="true"] { background: var(--card); color: var(--acc); box-shadow: var(--shadow); font-weight: 800; }

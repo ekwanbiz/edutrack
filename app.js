@@ -22,12 +22,9 @@
     set: function (k, v) { try { localStorage.setItem('et_' + k, JSON.stringify(v)); } catch (e) { /* abaikan */ } }
   };
 
+  // Versi reka Perhimpunan Pagi: satu tema sahaja (warna sekolah). Pilihan tema lama dibuang; nilai 'et_tema' dalam telefon diabaikan.
   var THEMES = [
-    { id: 'rp', nama: 'Biru Sekolah', grad: 'linear-gradient(135deg,#2A4D8F,#13294F)', color: '#13294F' }, // tema asal (versi 35): warna logo SMK Rantau Panjang
-    { id: 'teal', nama: 'Teal Segar', grad: 'linear-gradient(135deg,#2DD4BF,#0F766E)', color: '#0F766E' },
-    { id: 'ungu', nama: 'Ungu Ceria', grad: 'linear-gradient(135deg,#A78BFA,#6D28D9)', color: '#6D28D9' },
-    { id: 'oren', nama: 'Oren Mentari', grad: 'linear-gradient(135deg,#FDBA74,#C2410C)', color: '#C2410C' },
-    { id: 'biru', nama: 'Biru Laut', grad: 'linear-gradient(135deg,#7DD3FC,#1D4ED8)', color: '#1D4ED8' }
+    { id: 'rp', nama: 'Biru Sekolah', color: '#13294F' }
   ];
   var WARNA = [
     { g: 'linear-gradient(135deg,#2DD4BF,#0F766E)', dot: '#FACC15', d2: '#F472B6' },
@@ -48,7 +45,7 @@
     root.dataset.mode = mod;
     var t = THEMES.filter(function (x) { return x.id === tema; })[0] || THEMES[0];
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', mod === 'dark' ? '#0B1220' : t.color);
+    if (meta) meta.setAttribute('content', mod === 'dark' ? '#0A1428' : t.color);
   }
 
   /* ---------- Pembantu ---------- */
@@ -795,14 +792,10 @@
   }
 
   function sheetTema() {
-    var tema = pref.get('tema', 'rp');
     openSheet('<h2>Tampilan</h2>' +
       '<div class="stack" style="gap:8px"><span class="section-title">Mod</span><div class="seg">' +
         '<button data-act="set-mod" data-mod="light" aria-pressed="' + isMod('light') + '">Cerah</button>' +
         '<button data-act="set-mod" data-mod="dark" aria-pressed="' + isMod('dark') + '">Gelap</button></div></div>' +
-      '<div class="stack" style="gap:8px"><span class="section-title">Tema</span><div class="theme-grid">' +
-        THEMES.map(function (t) { return '<button class="theme-opt" data-act="set-tema" data-tema="' + t.id + '" aria-pressed="' + (t.id === tema) + '"><i style="background:' + t.grad + '"></i>' + t.nama + '</button>'; }).join('') +
-      '</div></div>' +
       '<button class="btn block" data-act="sheet-close">Siap</button>', { label: 'Tampilan' });
   }
 
@@ -3063,8 +3056,8 @@
   }
 
   async function lukisRingkasan(d) {
-    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) { /* abaikan */ } }
-    var W = 1080, P = 64, F = '"Plus Jakarta Sans", system-ui, sans-serif';
+    if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load('400 20px "Atkinson Hyperlegible"'), document.fonts.load('700 20px "Atkinson Hyperlegible"')]); } catch (e) { /* abaikan: guna system-ui */ } }
+    var W = 1080, P = 64, F = '"Atkinson Hyperlegible", system-ui, sans-serif';
     var c = document.createElement('canvas'), g = c.getContext('2d');
     function balut(teks, saiz, berat, lebar) {
       g.font = berat + ' ' + saiz + 'px ' + F;
@@ -3995,7 +3988,6 @@
     'mod': function () { pref.set('mod', isMod('dark') ? 'light' : 'dark'); applyTheme(); route(); },
     'tema': function () { sheetTema(); },
     'set-mod': function (el) { pref.set('mod', el.dataset.mod); applyTheme(); sheetTema(); rerenderBelakang(); },
-    'set-tema': function (el) { pref.set('tema', el.dataset.tema); applyTheme(); sheetTema(); },
     'sheet-close': function () { closeSheet(); },
     'jd-isi': function (el) { sheetIsiJadual(el); },
     'jd-panjang': function (el) { ubahPanjangJadual(el); },
