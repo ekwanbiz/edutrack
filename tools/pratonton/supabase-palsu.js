@@ -193,7 +193,7 @@
   var client = {
     from: function (t) { return Q(t); }, rpc: rpc,
     auth: {
-      getSession: function () { return Promise.resolve({ data: { session: sesi } }); },
+      getSession: function () { return Promise.resolve({ data: { session: /tanpa=1/.test(location.search) ? null : sesi } }); },
       onAuthStateChange: function () { return { data: { subscription: { unsubscribe: function () {} } } }; },
       signOut: function () { return Promise.resolve({}); }, updateUser: function () { return Promise.resolve({ error: null }); }
     },

@@ -513,6 +513,7 @@
     var daftar = S.authTab === 'daftar';
     $app.innerHTML =
       '<div class="auth">' +
+        '<span class="segitiga" aria-hidden="true"></span>' +
         '<div class="stack auth-head" style="gap:14px"><div class="auth-logo" role="img" aria-label="Logo RP e-Class"></div>' +
         '<div><h1>RP <span style="color:var(--acc)">e-Class</span></h1><p class="sub" style="margin:4px 0 0">Pengurusan kelas untuk guru · versi ' + VERSI + '</p></div></div>' +
         // Versi 36: Google di atas (log masuk & daftar), cara emel kekal di bawah. Butang hanya dipapar bila
@@ -1811,10 +1812,10 @@
     return 'tak';
   }
   var ST_BUKU = {
-    hantar: { kata: 'Hantar', simbol: '✓', bg: '#DCFCE7', fg: '#166534', siap: true, ket: null },
-    lewat: { kata: 'Lewat', simbol: '⏱', bg: '#FEF9C3', fg: '#854D0E', siap: true, ket: 'lewat' },
+    hantar: { kata: 'Hantar', simbol: '✓', bg: 'var(--ok-bg)', fg: 'var(--ok)', siap: true, ket: null },
+    lewat: { kata: 'Lewat', simbol: '⏱', bg: 'var(--amaran-bg)', fg: 'var(--amaran)', siap: true, ket: 'lewat' },
     tak: { kata: 'Tidak hantar', simbol: '✗', bg: 'var(--oren-bg)', fg: 'var(--oren)', siap: false, ket: null },
-    kecuali: { kata: 'Dikecualikan', simbol: '–', bg: '#E2E8F0', fg: '#334155', siap: false, ket: 'kecuali' }
+    kecuali: { kata: 'Dikecualikan', simbol: '–', bg: 'var(--soft)', fg: 'var(--sub)', siap: false, ket: 'kecuali' }
   };
 
   async function renderBuku(kelasId, kunci, paparan) {
@@ -3300,14 +3301,14 @@
     if (!$app.querySelector('[data-admin-ruang]')) return;
     if (r.error) { box.innerHTML = '<p class="error" style="margin:0">' + esc(errMsg(r.error)) + '</p>'; return; }
     var d = r.data, pct = Math.min(100, Math.round(d.db_bait / HAD_DB * 100)), mb = Math.round(d.db_bait / 1048576);
-    var tahap = pct >= 90 ? { w: 'var(--danger)', bg: '#FEE2E2', t: '⚠ Naik taraf', n: 'Ruang hampir penuh. Bila penuh, guru tidak boleh simpan rekod baharu. Naik taraf ke pelan Pro di supabase.com (Billing).' }
-              : pct >= 70 ? { w: '#B45309', bg: '#FEF3C7', t: '● Bersedia naik taraf', n: 'Ruang semakin penuh. Rancang naik taraf ke pelan Pro dalam masa terdekat, atau arkib data tahun lepas.' }
-              : { w: 'var(--ok)', bg: '#D1FAE5', t: '✓ Selamat', n: 'Pelan percuma masih mencukupi.' };
+    var tahap = pct >= 90 ? { w: 'var(--danger)', bg: 'var(--bahaya-bg)', t: '⚠ Naik taraf', n: 'Ruang hampir penuh. Bila penuh, guru tidak boleh simpan rekod baharu. Naik taraf ke pelan Pro di supabase.com (Billing).' }
+              : pct >= 70 ? { w: 'var(--amaran)', bg: 'var(--amaran-bg)', t: '● Bersedia naik taraf', n: 'Ruang semakin penuh. Rancang naik taraf ke pelan Pro dalam masa terdekat, atau arkib data tahun lepas.' }
+              : { w: 'var(--ok)', bg: 'var(--ok-bg)', t: '✓ Selamat', n: 'Pelan percuma masih mencukupi.' };
     var guruTinggi = d.guru_lulus >= HAD_GURU;
     box.innerHTML = '<div class="between"><b>Penggunaan sistem</b><span class="meter-tahap" style="background:' + tahap.bg + ';color:' + tahap.w + '">' + tahap.t + '</span></div>' +
       '<div><div class="between sub" style="margin-bottom:6px"><span>Pangkalan data</span><b style="color:var(--text)">' + mb + ' / 500 MB (' + pct + '%)</b></div>' +
         '<div class="meter"><span style="width:' + Math.max(pct, 2) + '%;background:' + tahap.w + '"></span></div></div>' +
-      '<div class="between sub"><span>Guru aktif (lulus)</span><b style="color:' + (guruTinggi ? '#B45309' : 'var(--text)') + '">' + d.guru_lulus + ' / ~' + HAD_GURU + '</b></div>' +
+      '<div class="between sub"><span>Guru aktif (lulus)</span><b style="color:' + (guruTinggi ? 'var(--amaran)' : 'var(--text)') + '">' + d.guru_lulus + ' / ~' + HAD_GURU + '</b></div>' +
       '<div class="between sub"><span>Murid · rekod</span><b style="color:var(--text)">' + d.murid + ' · ' + Number(d.rekod).toLocaleString('ms-MY') + '</b></div>' +
       '<p class="sub" style="margin:0">' + tahap.n + (guruTinggi && pct < 70 ? ' Bilangan guru sudah melebihi anggaran pelan percuma — pantau meter ini setiap bulan.' : '') + '</p>';
   }
@@ -3972,7 +3973,7 @@
       perKelas.map(function (x) {
         return '<span class="sub" style="display:block">' + esc(x.k.nama + (x.k.subjek ? ' · ' + x.k.subjek : '')) + ': <b>' + x.siap + '/' + x.jumlah + '</b> siap</span>';
       }).join('') +
-      (tak.length ? '<span class="sub" style="display:block;margin-top:6px;color:#C2410C"><b>Belum siap:</b> ' + tak.slice(0, 5).map(function (h) { return esc(h.tugasan.tajuk); }).join(', ') + (tak.length > 5 ? ' dan ' + (tak.length - 5) + ' lagi' : '') + '</span>' : '<span class="sub" style="display:block;margin-top:6px">Tiada homework tertunggak.</span>') + nBuku;
+      (tak.length ? '<span class="sub" style="display:block;margin-top:6px;color:var(--oren)"><b>Belum siap:</b> ' + tak.slice(0, 5).map(function (h) { return esc(h.tugasan.tajuk); }).join(', ') + (tak.length > 5 ? ' dan ' + (tak.length - 5) + ' lagi' : '') + '</span>' : '<span class="sub" style="display:block;margin-top:6px">Tiada homework tertunggak.</span>') + nBuku;
   }
 
   async function muatAsMurid(muridId) {
