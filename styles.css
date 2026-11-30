@@ -17,7 +17,7 @@
   --ok: #1F6B45; --ok-bg: #E3F4EA; --bahaya: #B42318; --bahaya-bg: #FEF4F3;
   --amaran: #7A4B00; --amaran-bg: #FEF3C7; --oren: #9A3412; --oren-bg: #FFEDD5;
   --amaran-bd: #E7B416; --oren-bd: #F59E58; --bahaya-bd: #F97066;
-  --shadow: 0 1px 2px rgba(18,24,43,.05), 0 4px 14px rgba(18,24,43,.05);
+  --shadow:  0 0 0 1.5px var(--line);
   /* alias lama (dibuang apabila modul siap dimigrasi) */
   --accent: var(--btn-bg); --accent-soft: var(--emas); --tint: var(--soft); --tint-now: var(--soft);
   --danger: var(--bahaya); --grad: var(--navy);
@@ -29,7 +29,7 @@
   --ok: #6EE7B7; --ok-bg: #0E2B20; --bahaya: #FDA29B; --bahaya-bg: #3A1512;
   --amaran: #FDE68A; --amaran-bg: #3B2A08; --oren: #FDBA74; --oren-bg: #3D2814;
   --amaran-bd: #B8901A; --oren-bd: #C2602A; --bahaya-bd: #D92D20;
-  --shadow: none;
+  --shadow: 0 0 0 1.5px var(--line);
 }
 /* TOKEN-TAMAT */
 h1, h2, .brand-name { font-family: var(--font-tajuk); }
@@ -532,6 +532,7 @@ input[type="date"].input { min-height: 48px; }
 .app-bar .avatar-btn { width: 44px; height: 44px; border-radius: 12px; background: var(--emas); color: var(--navy); font-size: 15px; box-shadow: 0 0 0 3px var(--navy); }
 .kepala-modul { justify-content: flex-start; }
 .kepala-modul > .row { width: 100%; gap: 12px; }
+.kepala-kanan { margin-left: auto; flex: none; }
 .kepala-teks { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kepala-modul h2 { font-size: 22px; font-weight: 800; color: var(--on-navy); line-height: 1.15; }
 .kepala-modul .sub { font-size: 13px; color: var(--on-navy-sub); }
@@ -571,7 +572,8 @@ input[type="date"].input { min-height: 48px; }
 .jd-kepala span { font-size: 11px; font-weight: 700; color: var(--sub); }
 .jd-rehat { background: var(--soft); border-radius: 8px; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; font-size: 11px; font-weight: 800; color: var(--sub); letter-spacing: .1em; }
 .jd-hari { grid-column: 1; position: sticky; left: 0; z-index: 2; border-radius: 10px; background: var(--card); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; box-shadow: 4px 0 6px -4px rgba(15,23,42,.15); }
-.jd-hari.kini { background: #FCD34D; color: #13294F; }
+.jd-hari.kini { background: var(--emas); color: var(--navy); }
+[data-mode="dark"] .jd-hari.kini { color: var(--bg); }
 .jd-kosong { border: none; border-radius: 10px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); min-height: 48px; }
 .jd-kosong:active { background: var(--soft); }
 .jd-slot { border: none; border-radius: 10px; font-size: 13px; font-weight: 800; padding: 4px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; overflow: hidden; }
@@ -649,11 +651,11 @@ button.aj-sub:active { background: var(--soft); }
 .jd-kepala span { white-space: nowrap; }
 .jl-grid .jd-kepala span { font-size: 9.5px; }
 /* Versi 85: Seterusnya + akordion Bab */
-.aj-next { padding: 14px 16px; display: flex; flex-direction: column; gap: 3px; box-shadow: inset 0 0 0 2px #FCD34D, var(--shadow); }
+.aj-next { padding: 14px 16px; display: flex; flex-direction: column; gap: 3px; box-shadow: inset 0 0 0 2px var(--amaran-bd), var(--shadow); }
 .aj-next-label { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #B45309; }
 .aj-next b { font-size: 17px; }
 .aj-next .btn { margin-top: 8px; }
-.aj-next.siap { box-shadow: inset 0 0 0 2px #86EFAC, var(--shadow); }
+.aj-next.siap { box-shadow: inset 0 0 0 2px var(--ok), var(--shadow); }
 .aj-bab { padding: 0 16px; }
 .aj-bab-tajuk { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 0; border: none; background: none; font: inherit; color: var(--text); text-align: left; min-height: 56px; }
 .aj-bab-tajuk b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -700,3 +702,6 @@ button.aj-sub:active { background: var(--soft); }
 .ax-cip { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--oren-bd); background: var(--card); color: var(--oren); font-size: 13px; font-weight: 700; }
 .ax-cip[aria-pressed="true"] { background: var(--oren); border-color: var(--oren); color: var(--on-navy); }
 [data-mode="dark"] .ax-cip[aria-pressed="true"] { color: var(--bg); }
+
+/* Mod gelap: warna kelas navy hampir sama dengan kad — beri garis halus supaya jelas */
+[data-mode="dark"] .jd-slot, [data-mode="dark"] .chip-kelas, [data-mode="dark"] .profil-av, [data-mode="dark"] .kelas-av { box-shadow: inset 0 0 0 1.5px var(--navy-garis); }

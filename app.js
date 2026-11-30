@@ -220,29 +220,18 @@
     urus: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'
   };
   // 4 modul harian = navy + emas; 4 modul sekunder = lembut (keputusan mockup Perhimpunan Pagi).
-  function ikonModul(id) {
+  function ikonModul(id, size) {
     var utama = ['attendx', 'tasktrack', 'assessment', 'profil'].indexOf(id) >= 0;
-    return '<span class="mikon ' + (utama ? 'utama' : 'sekunder') + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IK_MODUL[id] + '</svg></span>';
+    var s = size || 40, ik = Math.round(s * 0.5);
+    return '<span class="mikon ' + (utama ? 'utama' : 'sekunder') + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:' + Math.round(s * 0.3) + 'px"><svg width="' + ik + '" height="' + ik + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IK_MODUL[id] + '</svg></span>';
   }
   var IK = {
     imbas: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>',
     kalendar: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
   };
 
-  function logo(id, size) {
-    var s = size || 64;
-    var g = {
-      attendx: ['#34D399', '#059669', '<circle cx="27" cy="23" r="8" fill="#fff"/><path d="M12 49c0-8.6 6.7-14.5 15-14.5S42 40.4 42 49z" fill="#fff"/><circle cx="45" cy="42" r="11" fill="#FACC15"/><path d="M40 42.5l3.5 3.5 6.5-7" fill="none" stroke="#065F46" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'],
-      tasktrack: ['#FDBA74', '#EA580C', '<rect x="15" y="12" width="30" height="39" rx="6" fill="#fff"/><rect x="15" y="12" width="8" height="39" rx="4" fill="#FED7AA"/><path d="M35 12h7v15l-3.5-3-3.5 3z" fill="#38BDF8"/><circle cx="44" cy="44" r="10.5" fill="#22C55E"/><path d="M39.5 44.2l3.2 3.2 5.8-6.2" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'],
-      assessment: ['#A78BFA', '#5B4BE0', '<path d="M24 34l-5 18 7-3 4 6 4-15z" fill="#F472B6"/><path d="M40 34l5 18-7-3-4 6-4-15z" fill="#EC4899"/><circle cx="32" cy="27" r="14" fill="#FBBF24"/><circle cx="32" cy="27" r="10" fill="#F59E0B"/><path d="M32 20.5l1.7 4.2 4.5.3-3.5 2.9 1.1 4.4-3.8-2.4-3.8 2.4 1.1-4.4-3.5-2.9 4.5-.3z" fill="#fff"/>'],
-      profil: ['#F9A8D4', '#DB2777', '<rect x="26" y="11" width="12" height="9" rx="3" fill="#FCE7F3"/><rect x="10" y="17" width="44" height="31" rx="7" fill="#fff"/><circle cx="23" cy="32" r="8" fill="#FDE68A"/><circle cx="23" cy="29.5" r="3.2" fill="#F59E0B"/><path d="M17 37.5a6 6 0 0 1 12 0z" fill="#F59E0B"/><rect x="34" y="26" width="14" height="4.5" rx="2.25" fill="#93C5FD"/><rect x="34" y="34" width="10" height="4.5" rx="2.25" fill="#C4B5FD"/>'],
-      analisis: ['#7DD3FC', '#2563EB', '<rect x="12" y="36" width="8" height="15" rx="3" fill="#fff"/><rect x="23" y="29" width="8" height="22" rx="3" fill="#FDE68A"/><rect x="34" y="33" width="8" height="18" rx="3" fill="#fff"/><rect x="45" y="22" width="8" height="29" rx="3" fill="#86EFAC"/><path d="M12 27l11-8 11 5 13-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="14" r="3.8" fill="#F472B6"/>'],
-      pengajaran: ['#FCD34D', '#D97706', '<path d="M10 17c6-2.5 13-2.5 20 1v31c-7-3.5-14-3.5-20-1z" fill="#fff"/><path d="M54 17c-6-2.5-13-2.5-20 1v31c7-3.5 14-3.5 20-1z" fill="#FEF3C7"/><path d="M38 27l4 4 8-9" fill="none" stroke="#16A34A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 26h10M15 33h10M15 40h7" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round"/>'],
-      jadual: ['#5EEAD4', '#0F766E', '<rect x="11" y="14" width="42" height="38" rx="7" fill="#fff"/><rect x="11" y="14" width="42" height="11" rx="5" fill="#99F6E4"/><path d="M22 10v8M42 10v8" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><rect x="17" y="30" width="9" height="7" rx="2" fill="#FACC15"/><rect x="29" y="30" width="9" height="7" rx="2" fill="#5EEAD4"/><rect x="41" y="30" width="7" height="7" rx="2" fill="#E2E8F0"/><rect x="17" y="40" width="9" height="7" rx="2" fill="#E2E8F0"/><rect x="29" y="40" width="19" height="7" rx="2" fill="#F9A8D4"/>'],
-      urus: ['#475569', '#0F172A', '<path d="M14 20h36M14 32h36M14 44h36" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="20" r="6" fill="#F472B6" stroke="#fff" stroke-width="2"/><circle cx="24" cy="32" r="6" fill="#FACC15" stroke="#fff" stroke-width="2"/><circle cx="36" cy="44" r="6" fill="#34D399" stroke="#fff" stroke-width="2"/>']
-    }[id];
-    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg-' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + g[0] + '"/><stop offset="1" stop-color="' + g[1] + '"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg-' + id + ')"/>' + g[2] + '</svg>';
-  }
+  // Ikon modul rata (navy+emas / lembut) pada saiz tertentu — menggantikan logo gradien lama.
+  function logo(id, size) { return ikonModul(id, size); }
 
   var MODUL = [
     { id: 'attendx', nama: 'Kehadiran', desc: 'Rekod kehadiran', },
@@ -673,10 +662,19 @@
       '</div></header>';
   }
 
+  // Letak butang tambahan di hujung kanan kepala (cth. gear Tetapan di Jadual).
+  function tambahKananKepala(kepala, html) {
+    var i = kepala.lastIndexOf('</div></header>');
+    return i < 0 ? kepala : kepala.slice(0, i) + '<div class="kepala-kanan">' + html + '</div>' + kepala.slice(i);
+  }
+
   // Kepala halaman dalam (modul): bar navy + butang Kembali. Struktur '.row > .icon-btn[aria-label^=Kembali]' dikekalkan
   // supaya tekan tajuk = Kembali (versi 17) masih berfungsi.
   function kepalaHalaman(balik, tajuk, sub, aria) {
-    return '<header class="app-bar kepala-modul"><div class="row"><a class="icon-btn" href="' + balik + '" aria-label="' + (aria || 'Kembali') + '">' + I.back + '</a>' +
+    var btn = balik === 'back'
+      ? '<button class="icon-btn" data-act="back" aria-label="' + (aria || 'Kembali') + '">' + I.back + '</button>'
+      : '<a class="icon-btn" href="' + balik + '" aria-label="' + (aria || 'Kembali') + '">' + I.back + '</a>';
+    return '<header class="app-bar kepala-modul"><div class="row">' + btn +
       '<div class="kepala-teks"><h2>' + tajuk + '</h2>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + '</div></div></header>';
   }
 
@@ -964,7 +962,7 @@
     if (kelasId && !k) return go('#/');
     // Versi 73: boleh dibuka dari halaman utama (#/jadual) tanpa kelas — Kembali ke halaman utama.
     var hash = location.hash, kepala = k ? kepalaModul(k, 'jadual', 'Jadual')
-      : '<div class="row"><a class="icon-btn" href="#/" aria-label="Kembali">' + I.back + '</a><div class="row" style="gap:10px">' + logo('jadual', 40) + '<div><h2>Jadual</h2><span class="sub">Semua kelas saya</span></div></div></div>';
+      : kepalaHalaman('#/', 'Jadual', 'Semua kelas saya');
     if (!S.jd) $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
     var res = await Promise.all([
       sb.from('tetapan_guru').select('jadual_mula,jadual_minit,jadual_bil,jadual_rehat_selepas,jadual_rehat_minit,jadual_masa').maybeSingle(),
@@ -1002,10 +1000,10 @@
       for (var n = 1; n <= t.jadual_bil; n++) if (!guna[n]) sel.push('<button class="jd-kosong" data-act="jd-isi" data-hari="' + h + '" data-waktu="' + n + '" style="grid-column:' + colOf[n] + ';grid-row:' + r + '" aria-label="' + NAMA_HARI[h] + ' waktu ' + n + ' kosong"></button>');
     });
     var jum = Object.keys(bilKelas).reduce(function (a, id) { return a + bilKelas[id]; }, 0) + bilLain;
-    var cip = Object.keys(bilKelas).map(function (id) { var k = cariKelas(id), w = warna(k.warna); return '<span class="chip" style="background:' + w.g + ';color:#fff">' + esc(k.nama) + ' · ' + bilKelas[id] + ' waktu</span>'; }).join('') +
+    var cip = Object.keys(bilKelas).map(function (id) { var k = cariKelas(id), w = warna(k.warna); return '<span class="chip chip-kelas" style="background:' + w.g + ';color:' + w.fg + '">' + esc(k.nama) + ' · ' + bilKelas[id] + ' waktu</span>'; }).join('') +
       (bilLain ? '<span class="chip" style="background:var(--soft);color:var(--sub)">Lain-lain · ' + bilLain + ' waktu</span>' : '');
     $app.innerHTML = '<div class="page">' +
-      '<div class="between">' + j.kepala + '<button class="icon-btn" data-act="jd-tetapan" aria-label="Tetapan waktu sekolah" title="Tetapan waktu sekolah">' + I.gear + '</button></div>' +
+      tambahKananKepala(j.kepala, '<button class="icon-btn" data-act="jd-tetapan" aria-label="Tetapan waktu sekolah" title="Tetapan waktu sekolah">' + I.gear + '</button>') +
       '<div class="card jd-kad"><div class="jd-skrol"><div class="jd-grid" style="grid-template-columns:' + cols + ';grid-template-rows:44px repeat(' + HARI_JADUAL.length + ', 52px)">' + sel.join('') + '</div></div></div>' +
       '<p class="sub" style="margin:0">' + jum + ' waktu seminggu · leret ke kanan untuk waktu seterusnya. Tekan petak kosong untuk isi, petak berisi untuk ubah.</p>' +
       (cip ? '<div class="row" style="gap:8px;flex-wrap:wrap">' + cip + '</div>' : '') +
@@ -1460,7 +1458,7 @@
     var hari = hariIni();
     var t = /^\d{4}-\d{2}-\d{2}$/.test(tarikh || '') ? tarikh : hari;
     if (t > hari) t = hari;
-    $app.innerHTML = '<div class="page"><div class="row"><a class="icon-btn" href="#/kelas/' + k.id + '" aria-label="Kembali">' + I.back + '</a><div class="row" style="gap:10px">' + logo('attendx', 40) + '<div><h2>Kehadiran</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</span></div></div></div><p class="sub">Memuatkan…</p></div>';
+    $app.innerHTML = '<div class="page">' + kepalaHalaman('#/kelas/' + k.id, 'Kehadiran', esc(k.nama + (k.subjek ? ' · ' + k.subjek : ''))) + '<p class="sub">Memuatkan…</p></div>';
     var res = await Promise.all([
       sb.from('kehadiran').select('murid_id,hadir,sebab').eq('kelas_id', k.id).eq('tarikh', t),
       sb.rpc('ringkasan_kehadiran', { p_kelas: k.id, p_had: 30 })
@@ -2994,7 +2992,7 @@
     if (!k) return go('#/');
     tempoh = TEMPOH[tempoh] ? tempoh : '30';
     var hash = location.hash, balik = '#/modul/analisis/' + k.id + '/' + tempoh;
-    $app.innerHTML = '<div class="page"><div class="row"><a class="icon-btn" href="' + balik + '" aria-label="Kembali">' + I.back + '</a><h2>Laporan</h2></div><p class="sub">Menyediakan laporan…</p></div>';
+    $app.innerHTML = '<div class="page">' + kepalaHalaman(balik, 'Laporan', '') + '<p class="sub">Menyediakan laporan…</p></div>';
     var an = (S.an && S.an.kelasId === k.id && S.an.tempoh === tempoh) ? S.an : await muatAnalisis(k, tempoh);
     var butir = (jenis === 'murid' || jenis === 'idme') ? await muatButiran(k, an) : null;
     if (location.hash !== hash) return;
@@ -3011,7 +3009,7 @@
     }
     var helai = (html.match(/class="label-page/g) || []).length;
     $app.innerHTML = '<div class="page">' +
-      '<div class="row"><a class="icon-btn" href="' + balik + '" aria-label="Kembali">' + I.back + '</a><div><h2>' + esc(tajuk) + '</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + ' · ' + TEMPOH[tempoh] + ' · ' + helai + ' helai A4</span></div></div>' +
+      kepalaHalaman(balik, esc(tajuk), esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + ' · ' + TEMPOH[tempoh] + ' · ' + helai + ' helai A4') +
       '<div class="card" style="padding:12px 14px"><span class="sub">Tekan <b>Cetak</b>, kemudian pilih pencetak <b>Simpan sebagai PDF</b> untuk dapatkan fail PDF, atau pilih pencetak sebenar.' + (jenis === 'murid' ? ' <b>Ulasan guru</b> boleh diubah terus dalam pratonton: tekan ayat itu dan taip.' : '') + (jenis === 'idme' ? ' Susunan ikut nombor giliran. <b>TP akhir</b> ialah keputusan anda; lajur Cadangan hanya purata Bab yang dibundarkan.' : '') + '</span></div>' +
       '<button class="btn block" data-act="cetak">' + I.print + ' Cetak / Simpan PDF</button>' +
       '<div class="preview-wrap">' + html + '</div>' +
@@ -3247,7 +3245,7 @@
     var k = cariKelas(kelasId);
     if (!m || !k) return go('#/');
     $app.innerHTML = '<div class="page">' +
-      '<div class="row"><a class="icon-btn" href="#/kelas/' + k.id + '" aria-label="Kembali ke ' + esc(k.nama) + '">' + I.back + '</a><div><h2>' + m.nama + '</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</span></div></div>' +
+      kepalaHalaman('#/kelas/' + k.id, esc(m.nama), esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')), 'Kembali ke ' + esc(k.nama)) +
       '<div class="card empty" style="margin-top:20px;padding:32px 20px">' + logo(m.id, 88) +
         '<h2>Sedang dibina</h2><p class="sub">Modul ' + m.nama + ' akan tersedia dalam kemas kini seterusnya.</p>' +
         (m.rancang ? '<ul style="text-align:left;margin:6px 0 0;padding-left:20px;color:var(--sub);font-size:14px;line-height:1.7">' + m.rancang.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' : '') +
@@ -3262,8 +3260,8 @@
     if (admin) judul.admin = 'Admin';
     if (!judul[tab]) tab = '';
     var kepala = tab
-      ? '<div class="row"><a class="icon-btn" href="#/urus" aria-label="Kembali ke Akaun saya">' + I.back + '</a><div class="row" style="gap:10px">' + logo('urus', 40) + '<h2>' + judul[tab] + '</h2></div></div>'
-      : '<div class="row"><a class="icon-btn" href="#/" aria-label="Kembali ke halaman utama">' + I.back + '</a><div class="row" style="gap:10px">' + logo('urus', 40) + '<h2>Akaun saya</h2></div></div>';
+      ? kepalaHalaman('#/urus', judul[tab], '', 'Kembali ke Akaun saya')
+      : kepalaHalaman('#/', 'Akaun saya', '', 'Kembali ke halaman utama');
     var isi = '';
     if (!tab) {
       isi = '<div class="card list-card">' + Object.keys(judul).map(function (t) {
@@ -3354,8 +3352,8 @@
     var judul = { maklumat: 'Maklumat kelas', tambah: 'Tambah murid', senarai: 'Senarai murid' };
     if (!judul[tab]) tab = '';
     var kepala = tab
-      ? '<div class="row"><a class="icon-btn" href="' + asas + '" aria-label="Kembali ke Setting">' + I.back + '</a><div><h2>' + judul[tab] + '</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + '</span></div></div>'
-      : '<div class="row"><a class="icon-btn" href="#/kelas/' + k.id + '" aria-label="Kembali ke ' + esc(k.nama) + '">' + I.back + '</a><div class="row" style="gap:10px">' + logo('urus', 40) + '<div><h2>Setting ' + esc(k.nama) + '</h2><span class="sub">' + esc(k.subjek || '') + '</span></div></div></div>';
+      ? kepalaHalaman(asas, judul[tab], esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')), 'Kembali ke Setting')
+      : kepalaHalaman('#/kelas/' + k.id, 'Setting ' + esc(k.nama), esc(k.subjek || ''), 'Kembali ke ' + esc(k.nama));
     var isi = '';
     if (!tab) {
       var baris = function (t, nama) { return '<a class="list-item" href="' + asas + '/' + t + '"><span class="grow" style="font-weight:600">' + nama + '</span><span class="muted">' + I.chev + '</span></a>'; };
@@ -3484,7 +3482,7 @@
     var list = muridKelas(k.id).map(function (m) { return { nama: m.nama, qr_token: tok[m.id] }; });
     var muka = Math.max(1, Math.ceil(list.length / 24));
     $app.innerHTML = '<div class="page">' +
-      '<div class="row"><a class="icon-btn" href="#/urus/kelas/' + k.id + '/senarai" aria-label="Kembali">' + I.back + '</a><div><h2>Cetak sticker QR</h2><span class="sub">' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + ' · ' + list.length + ' murid · ' + muka + ' helai A4</span></div></div>' +
+      kepalaHalaman('#/urus/kelas/' + k.id + '/senarai', 'Cetak sticker QR', esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + ' · ' + list.length + ' murid · ' + muka + ' helai A4') +
       '<div class="card stack" style="padding:16px;gap:8px">' +
         '<b>Sebelum cetak</b>' +
         '<ol class="sub" style="margin:0;padding-left:18px;line-height:1.7">' +
@@ -3577,9 +3575,9 @@
     var links = (m.kelas_murid || []).map(function (l) { return { k: cariKelas(l.kelas_id), no: (muridKelas(l.kelas_id).filter(function (x) { return x.id === m.id; })[0] || {}).no }; }).filter(function (x) { return x.k; });
     var w = warna(links.length ? links[0].k.warna : 3);
     $app.innerHTML = '<div class="page">' +
-      '<div class="row"><button class="icon-btn" data-act="back" aria-label="Kembali">' + I.back + '</button><div class="row" style="gap:10px">' + logo('profil', 40) + '<h2>Murid</h2></div></div>' +
+      kepalaHalaman('back', 'Murid', '') +
       '<div class="card profil-head">' +
-        '<span class="profil-av" style="background:' + w.g + '">' + esc(inisial(m.nama)) + '</span>' +
+        '<span class="profil-av" style="background:' + w.g + ';color:' + w.fg + '">' + esc(inisial(m.nama)) + '</span>' +
         '<h1 style="font-size:22px">' + esc(m.nama) + '</h1>' +
         '<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">' + links.map(function (x) {
           return '<a class="chip" style="background:var(--tint-now);color:var(--acc)" href="#/kelas/' + x.k.id + '">' + esc(x.k.nama + (x.k.subjek ? ' · ' + x.k.subjek : '')) + '</a>'; // versi 61: nombor giliran tidak dipapar (permintaan cikgu)
@@ -3616,7 +3614,7 @@
   async function renderNilaiMurid(muridId) {
     var m = S.murid.filter(function (x) { return x.id === muridId; })[0];
     if (!m) return go('#/');
-    var kepala = '<div class="row"><button class="icon-btn" data-act="back" aria-label="Kembali">' + I.back + '</button><div class="row" style="gap:10px;min-width:0">' + logo('assessment', 40) + '<div style="min-width:0"><h2>Penilaian</h2><span class="sub">' + esc(m.nama) + '</span></div></div></div>';
+    var kepala = kepalaHalaman('back', 'Penilaian', esc(m.nama));
     $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
     var res = await Promise.all([
       sb.from('pbd_tp').select('item_id,tp,kelas_id,pbd_item(tajuk,urutan)').eq('murid_id', muridId).limit(1000),
@@ -3658,7 +3656,7 @@
   async function renderHadirMurid(muridId) {
     var m = S.murid.filter(function (x) { return x.id === muridId; })[0];
     if (!m) return go('#/');
-    var kepala = '<div class="row"><button class="icon-btn" data-act="back" aria-label="Kembali">' + I.back + '</button><div class="row" style="gap:10px;min-width:0">' + logo('attendx', 40) + '<div style="min-width:0"><h2>Kehadiran</h2><span class="sub">' + esc(m.nama) + '</span></div></div></div>';
+    var kepala = kepalaHalaman('back', 'Kehadiran', esc(m.nama));
     $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
     var r = await sb.from('kehadiran').select('kelas_id,tarikh,hadir,sebab').eq('murid_id', muridId).order('tarikh', { ascending: false }).limit(2000);
     if (location.hash !== '#/murid/' + muridId + '/hadir') return;
@@ -3689,7 +3687,7 @@
   async function renderBukuMurid(muridId) {
     var m = S.murid.filter(function (x) { return x.id === muridId; })[0];
     if (!m) return go('#/');
-    var kepala = '<div class="row"><button class="icon-btn" data-act="back" aria-label="Kembali">' + I.back + '</button><div class="row" style="gap:10px;min-width:0">' + logo('tasktrack', 40) + '<div style="min-width:0"><h2>Belum selesai</h2><span class="sub">' + esc(m.nama) + '</span></div></div></div>';
+    var kepala = kepalaHalaman('back', 'Belum selesai', esc(m.nama));
     $app.innerHTML = '<div class="page">' + kepala + '<p class="sub">Memuatkan…</p></div>';
     var r = await sb.from('status_tugasan').select('tugasan_id,siap,ket,tugasan(id,tajuk,tarikh,tarikh_hantar,kelas_id,jenis)').eq('murid_id', muridId).eq('siap', false).limit(1000);
     if (location.hash !== '#/murid/' + muridId + '/buku') return;
