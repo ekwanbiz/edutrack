@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '96';
+  var VERSI = '97';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1590,7 +1590,7 @@
     ax.ada = true;
     if (r.luar) { lukisAttendX(); maklumLuarTalian(r); return; }
     await muatSejarah();
-    toast('Semua hadir. Tekan nama murid yang tidak hadir.');
+    toast('Semua hadir. Tekan Tidak pada murid yang tidak hadir.');
   }
 
   async function muatSejarah() {
