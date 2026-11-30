@@ -699,10 +699,10 @@ button.aj-sub:active { background: var(--soft); }
 .ax-nama-btn .ax-nama { font-size: 15px; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .ax-pilih { display: flex; gap: 6px; flex: none; }
 .ax-b { min-width: 64px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); font-size: 14px; font-weight: 700; }
-.ax-b.hadir[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
-.ax-b.tidak[aria-pressed="true"] { background: var(--oren); border-color: var(--oren); color: #fff; }
-[data-mode="dark"] .ax-b.hadir[aria-pressed="true"], [data-mode="dark"] .ax-b.tidak[aria-pressed="true"] { color: #0A1428; }
+.ax-b.hadir[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: var(--on-navy); }
+.ax-b.tidak[aria-pressed="true"] { background: var(--oren); border-color: var(--oren); color: var(--on-navy); }
+[data-mode="dark"] .ax-b.hadir[aria-pressed="true"], [data-mode="dark"] .ax-b.tidak[aria-pressed="true"] { color: var(--bg); }
 .ax-sebab { display: flex; flex-wrap: wrap; gap: 6px; padding-right: 4px; }
 .ax-cip { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--oren-bd); background: var(--card); color: var(--oren); font-size: 13px; font-weight: 700; }
-.ax-cip[aria-pressed="true"] { background: var(--oren); border-color: var(--oren); color: #fff; }
-[data-mode="dark"] .ax-cip[aria-pressed="true"] { color: #0A1428; }
+.ax-cip[aria-pressed="true"] { background: var(--oren); border-color: var(--oren); color: var(--on-navy); }
+[data-mode="dark"] .ax-cip[aria-pressed="true"] { color: var(--bg); }
