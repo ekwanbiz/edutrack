@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '97';
+  var VERSI = '98';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -653,10 +653,13 @@
     'Didik dengan hati, murid akan ingat sampai bila-bila.'
   ];
 
+  // Nama sekolah ikut guru; kosong = nama sekolah asal app.
+  function namaSekolah() { return ((S.profil && S.profil.sekolah) || '').trim() || 'SMK Rantau Panjang, Klang'; }
+
   function headerUtama() {
     // Perhimpunan Pagi: bar navy penuh lebar, garis emas 4 px, segitiga emas di sudut kanan atas.
     return '<header class="app-bar"><span class="segitiga" aria-hidden="true"></span>' +
-      '<div class="brand"><span class="brand-mark">' + I.mark + '</span><span class="brand-teks"><span class="brand-name">RP <b>e-Class</b></span><span class="brand-sek">SMK Rantau Panjang, Klang</span></span></div>' +
+      '<div class="brand"><span class="brand-mark">' + I.mark + '</span><span class="brand-teks"><span class="brand-name">RP <b>e-Class</b></span><span class="brand-sek">' + esc(namaSekolah()) + '</span></span></div>' +
       '<div class="row kanan" style="gap:8px">' +
         '<button class="icon-btn" data-act="mod" title="Mod cerah / gelap" aria-label="' + (isMod('dark') ? 'Tukar ke mod cerah' : 'Tukar ke mod gelap') + '">' + (isMod('dark') ? I.sun : I.moon) + '</button>' +
         '<a class="avatar-btn" href="#/urus" aria-label="Akaun saya" title="Akaun saya">' + esc(inisial(S.profil.nama)) + '</a>' +
@@ -3037,7 +3040,7 @@
   function kepalaLaporan(k, an, tajuk) {
     return '<div class="lap-head"><div class="lap-brand">' + I.mark.replace('width="34" height="34"', 'width="26" height="26"') + '<span>RP e-Class</span></div>' +
       '<div class="lap-title"><b>' + esc(tajuk) + '</b><span>' + esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')) + ' · Tempoh: ' + TEMPOH[an.tempoh] + (an.dari ? ' (dari ' + esc(an.dari.split('-').reverse().join('/')) + ')' : '') + '</span></div>' +
-      '<div class="lap-meta">Guru: ' + esc(S.profil.nama || '') + '<br>Dicetak: ' + esc(hariIni().split('-').reverse().join('/')) + '</div></div>';
+      '<div class="lap-meta">Guru: ' + esc(S.profil.nama || '') + ((S.profil && S.profil.sekolah) ? '<br>' + esc(S.profil.sekolah) : '') + '<br>Dicetak: ' + esc(hariIni().split('-').reverse().join('/')) + '</div></div>';
   }
 
   function laporanKelas(k, an, murid, info) {
@@ -3271,8 +3274,9 @@
     } else if (tab === 'akaun') {
       isi = '<form class="card stack" style="padding:16px;gap:12px" data-form="akaun" novalidate>' +
         '<label class="field"><span>Nama</span><input class="input" name="nama" value="' + esc(S.profil.nama) + '"></label>' +
+        '<label class="field"><span>Nama sekolah (pilihan)</span><input class="input" name="sekolah" maxlength="80" placeholder="SMK Rantau Panjang, Klang" value="' + esc(S.profil.sekolah || '') + '"></label>' +
         '<p class="sub" style="margin:0">' + esc(S.profil.emel || '') + (admin ? ' · <b style="color:var(--acc)">Admin</b>' : '') + '</p>' +
-        '<div class="row"><button class="btn" type="submit">Simpan nama</button><button class="btn secondary" type="button" data-act="keluar">Log keluar</button></div>' +
+        '<div class="row"><button class="btn" type="submit">Simpan</button><button class="btn secondary" type="button" data-act="keluar">Log keluar</button></div>' +
       '</form>';
     } else if (tab === 'kelas') {
       isi = '<div class="between"><span class="sub">' + S.kelas.length + ' kelas</span><button class="btn ghost" data-act="tambah-kelas">+ Tambah kelas</button></div>' +
@@ -4311,9 +4315,11 @@
     'akaun': async function (form) {
       var nama = form.nama.value.trim();
       if (!nama) { toast('Isi nama.'); return; }
-      var r = await sb.from('profil').update({ nama: nama }).eq('id', S.profil.id);
+      var sek = form.sekolah.value.trim().replace(/\s+/g, ' ');
+      if (sek.length > 80) { toast('Nama sekolah terlalu panjang (maksimum 80 aksara).'); return; }
+      var r = await sb.from('profil').update({ nama: nama, sekolah: sek || null }).eq('id', S.profil.id);
       if (r.error) { toast(errMsg(r.error)); return; }
-      S.profil.nama = nama; toast('Nama disimpan.'); renderUrus('akaun');
+      S.profil.nama = nama; S.profil.sekolah = sek || null; toast('Disimpan.'); renderUrus('akaun');
     }
   };
 
