@@ -44,3 +44,7 @@ Migrasi: tp_ikut_subtopik (keputusan cikgu: purata dibundar; kira semula semua s
 - trigger pbd_sub sebelum padam → padam TP subtopiknya dahulu (TP Bab dikira semula)
 - pbd_tp dikosongkan & dikira semula daripada 56 TP subtopik → 28 TP Bab (28/28 sepadan)
 Ujian (DO block, dibatalkan): 3.5→4, 2.5→3, padam subtopik / TP → dikira semula / dipadam; kelas 4 TP: TP5 disekat; sandaran disekat untuk guru.
+
+UJI RLS (2 Dis 2026): supabase/uji-rls.sql — tampal dalam SQL Editor selepas apa-apa perubahan jadual/polisi/fungsi.
+  Keputusan "UJI RLS: LULUS (n semakan)" = selamat; "GAGAL" = ada kebocoran. Semua data ujian dibatalkan sendiri.
+UJI REGRESSION APP: bash tools/uji-semua.sh  (kontras, semakan reka, sintaks, versi, 26 ujian pelayar). Keluar 0 = lulus.
