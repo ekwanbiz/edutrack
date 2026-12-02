@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '103';
+  var VERSI = '104';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3310,7 +3310,7 @@
     } else if (tab === 'lapor') {
       isi = '<form class="card stack" style="padding:16px;gap:12px" data-form="lapor" novalidate>' +
         '<label class="field"><span>Apa masalahnya?</span><textarea class="input" name="mesej" rows="5" maxlength="1000" placeholder="Contoh: Butang Hadir tak jalan di kelas 5A"></textarea></label>' +
-        '<p class="sub" style="margin:0">Laporan terus sampai kepada admin. Versi app dan halaman terakhir cikgu buka dihantar sekali, jadi tak perlu tulis. Tiada nama murid diperlukan.</p>' +
+        '<p class="sub" style="margin:0">Laporan terus sampai kepada admin. Tiada nama murid diperlukan.</p>' +
         '<p class="error" data-err></p><button class="btn" type="submit">Hantar</button></form>' +
         '<div class="stack" data-lapor-saya style="gap:6px"></div>';
     } else if (tab === 'data') {
