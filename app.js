@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '100';
+  var VERSI = '101';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1323,16 +1323,24 @@
     { id: 'tp', label: 'TP1 / TP2', had: [3, 7, 10], unit: 'Bab', ikutMurid: false,
       nota: 'Murid dengan TP1 atau TP2 dalam sekurang-kurangnya satu Bab. Warna ikut bilangan murid: kuning 3, oren 7, merah 10.' }
   ];
+  NOTIF.forEach(function (n) { n.hadAsal = n.had.slice(); });
+  function hadNotifSah(a) { return Array.isArray(a) && a.length === 3 && a.every(function (x) { return Number.isInteger(x) && x >= 1 && x <= 99; }) && a[0] < a[1] && a[1] < a[2]; }
+  function terapHadNotif(cfg) {
+    NOTIF.forEach(function (n) { n.had = (cfg && hadNotifSah(cfg[n.id])) ? cfg[n.id].slice() : n.hadAsal.slice(); });
+  }
   function tahapDari(had, n) { return n >= had[2] ? 2 : n >= had[1] ? 1 : n >= had[0] ? 0 : -1; }
   var TUNDA_HARI = 7; // "Dah tangani" senyapkan notifikasi murid itu 7 hari, kecuali jadi lebih teruk
   async function muatNotif(kelasId) {
     var res = await Promise.all([
-      sb.rpc('tak_hadir_berturut', { p_kelas: kelasId, p_min: 3 }),
+      sb.rpc('tak_hadir_berturut', { p_kelas: kelasId, p_min: 1 }),
       sb.rpc('kr_tertunggak', { p_kelas: kelasId }),
       sb.rpc('buku_tak_hantar', { p_kelas: kelasId }),
       sb.rpc('tp_rendah', { p_kelas: kelasId, p_had: 2 }),
-      sb.from('tindakan_notif').select('murid_id,jenis,tahap,tindakan,tunda_hingga,dicipta').eq('kelas_id', kelasId).gte('tunda_hingga', hariIni()).order('dicipta')
+      sb.from('tindakan_notif').select('murid_id,jenis,tahap,tindakan,tunda_hingga,dicipta').eq('kelas_id', kelasId).gte('tunda_hingga', hariIni()),
+      sb.from('tetapan_guru').select('had_notif').maybeSingle()
     ]);
+    // Versi 101: had amaran ikut tetapan cikgu (Setting → Amaran); jika tiada, guna had asal.
+    terapHadNotif(res[5] && !res[5].error && res[5].data ? res[5].data.had_notif : null);
     var tunda = {}; // tunda[jenis][murid] = rekod terkini
     if (!res[4].error) (res[4].data || []).forEach(function (x) { (tunda[x.jenis] = tunda[x.jenis] || {})[x.murid_id] = x; });
     var d = { kelasId: kelasId, kotak: [] };
@@ -3272,7 +3280,7 @@
   // Versi 90 (permintaan cikgu): Akaun saya = senarai tab (Akaun, Kelas, Data saya, Admin); tekan untuk masuk.
   async function renderUrus(tab) {
     var admin = S.profil.peranan === 'admin';
-    var judul = { akaun: 'Akaun', kelas: 'Kelas', data: 'Data saya' };
+    var judul = { akaun: 'Akaun', kelas: 'Kelas', amaran: 'Amaran', data: 'Data saya' };
     if (admin) judul.admin = 'Admin';
     if (!judul[tab]) tab = '';
     var kepala = tab
@@ -3296,6 +3304,8 @@
         var w = warna(k.warna);
         return '<a class="list-item" href="#/urus/kelas/' + k.id + '"><span class="kelas-av" style="width:40px;height:40px;border-radius:12px;font-size:14px;background:' + w.g + ';color:' + w.fg + '"><span>' + esc(kodKelas(k.nama)) + '</span></span><span class="grow"><b style="display:block">' + esc(k.nama) + '</b><span class="sub">' + esc((k.subjek ? k.subjek + ' · ' : '') + bilMurid(k.id) + ' murid') + '</span></span><span class="muted">' + I.chev + '</span></a>';
       }).join('') + '</div>' : '<p class="sub">Belum ada kelas.</p>');
+    } else if (tab === 'amaran') {
+      isi = '<p class="sub">Memuatkan…</p>';
     } else if (tab === 'data') {
       isi = '<div class="card stack" style="padding:16px;gap:10px"><b>Muat turun semua data</b><span class="sub">Satu fail CSV (boleh dibuka dengan Excel atau Google Sheets) mengandungi semua murid, kehadiran, homework, TP dan markah anda. Simpan sebagai salinan pendua, contohnya sebulan sekali.</span><button class="btn secondary" data-act="eksport-csv">' + I.download + ' Muat turun CSV</button></div>';
     } else {
@@ -3304,6 +3314,49 @@
     $app.innerHTML = '<div class="page">' + kepala + isi + '</div>';
     if (!tab) $app.querySelector('.page').insertAdjacentHTML('beforeend', '<p class="sub" style="text-align:center;margin:8px 0 0">RP e-Class versi ' + VERSI + '</p>');
     if (tab === 'admin' && admin) { muatRuang(); muatKod(); muatGuru(); }
+    if (tab === 'amaran') muatTabAmaran();
+  }
+
+  // Versi 101 (permintaan cikgu): tab Amaran — cikgu tetapkan sendiri bilangan untuk setiap amaran.
+  async function muatTabAmaran() {
+    var r = await sb.from('tetapan_guru').select('had_notif,had_hadir,had_kr,had_tp,had_markah').maybeSingle();
+    if (location.hash !== '#/urus/amaran') return;
+    var box = $app.querySelector('.page'); if (!box) return;
+    if (r.error) { box.insertAdjacentHTML('beforeend', '<p class="error">' + esc(rangkaianGagal(r.error) ? 'Perlu internet untuk buka tetapan ini.' : errMsg(r.error)) + '</p>'); box.querySelector('p.sub') && box.querySelector('p.sub').remove(); return; }
+    var d = r.data || {}, cfg = d.had_notif || {}, hr = Object.assign({}, HAD_ASAL, d.had_hadir == null ? {} : { had_hadir: d.had_hadir, had_kr: d.had_kr, had_tp: Number(d.had_tp), had_markah: d.had_markah });
+    function no(nama, v, min, max, step) { return '<input class="input am-no" name="' + nama + '" type="number" inputmode="decimal" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" required>'; }
+    var kad = NOTIF.map(function (n) {
+      var h = hadNotifSah(cfg[n.id]) ? cfg[n.id] : n.hadAsal;
+      return '<div class="card an-card"><b>' + n.label + '</b><span class="sub">' + n.nota.split('. ')[0].replace(/\.$/, '') + '. Masukkan bilangan (' + (n.ikutMurid ? n.unit : 'murid') + ') untuk setiap tahap.</span>' +
+        '<div class="am-baris">' + TAHAP.map(function (w, i) {
+          return '<label class="am-lajur"><span style="color:' + w.no + '">' + w.ikon + ' ' + w.kata + '</span>' + no('n_' + n.id + '_' + i, h[i], 1, 99, 1) + '</label>';
+        }).join('') + '</div></div>';
+    }).join('');
+    var lapor = '<div class="card an-card"><b>Senarai "Perlu perhatian" (Report)</b><span class="sub">Murid masuk senarai jika memenuhi mana-mana satu syarat.</span>' +
+      '<label class="field"><span>Kehadiran di bawah (%)</span>' + no('had_hadir', hr.had_hadir, 0, 100, 1) + '</label>' +
+      '<label class="field"><span>Homework tak siap sekurang-kurangnya</span>' + no('had_kr', hr.had_kr, 1, 50, 1) + '</label>' +
+      '<label class="field"><span>Purata TP di bawah</span>' + no('had_tp', nomb(hr.had_tp), 1, 6, 0.5) + '</label>' +
+      '<label class="field"><span>Purata markah di bawah (%)</span>' + no('had_markah', hr.had_markah, 0, 100, 1) + '</label></div>';
+    var p = $app.querySelector('.page'), lama = p.querySelector('p.sub'); if (lama) lama.remove();
+    p.insertAdjacentHTML('beforeend', '<form class="stack" style="gap:12px" data-form="amaran" novalidate>' +
+      '<p class="sub" style="margin:0">Amaran di halaman kelas muncul bila bilangan mencapai nombor yang cikgu tetapkan. Contoh: Tak hadir 10 / 12 / 14 = amaran pertama baru muncul selepas 10 hari. Nombor mesti menaik. Untuk semua kelas cikgu.</p>' +
+      kad + lapor + '<p class="error" data-err></p><button class="btn block" type="submit">Simpan</button><button class="btn ghost block" type="button" data-act="amaran-asal">Guna had cadangan</button></form>');
+  }
+  async function simpanAmaran(form) {
+    var err = form.querySelector('[data-err]'), cfg = {};
+    for (var i = 0; i < NOTIF.length; i++) {
+      var n = NOTIF[i], a = [0, 1, 2].map(function (j) { return Number(form['n_' + n.id + '_' + j].value); });
+      if (!hadNotifSah(a)) { err.textContent = n.label + ': isi nombor bulat 1–99 dan mesti menaik (Perhati < Pantau < Tindakan segera).'; return; }
+      cfg[n.id] = a;
+    }
+    var v = { had_hadir: parseInt(form.had_hadir.value, 10), had_kr: parseInt(form.had_kr.value, 10), had_tp: parseFloat(form.had_tp.value), had_markah: parseInt(form.had_markah.value, 10) };
+    if (!(v.had_hadir >= 0 && v.had_hadir <= 100) || !(v.had_markah >= 0 && v.had_markah <= 100)) { err.textContent = 'Peratus mesti antara 0 dan 100.'; return; }
+    if (!(v.had_kr >= 1 && v.had_kr <= 50)) { err.textContent = 'Homework mesti antara 1 dan 50.'; return; }
+    if (!(v.had_tp >= 1 && v.had_tp <= 6)) { err.textContent = 'TP mesti antara 1 dan 6.'; return; }
+    v.had_notif = cfg; v.guru_id = S.session.user.id;
+    var r = await sb.from('tetapan_guru').upsert(v, { onConflict: 'guru_id' });
+    if (r.error) { err.textContent = errMsg(r.error); return; }
+    terapHadNotif(cfg); toast('Amaran disimpan.');
   }
 
   // Versi 63 (permintaan cikgu): meter penggunaan — admin tahu bila perlu naik taraf pelan Supabase.
@@ -4126,6 +4179,11 @@
     },
     'an-tempoh': function (el) { location.replace('#/modul/analisis/' + el.dataset.id + '/' + el.dataset.t); },
     'an-had': function () { sheetHad(); },
+    'amaran-asal': function (el) {
+      var f = el.closest('form');
+      NOTIF.forEach(function (n) { n.hadAsal.forEach(function (x, j) { f['n_' + n.id + '_' + j].value = x; }); });
+      Object.keys(HAD_ASAL).forEach(function (k) { f[k].value = HAD_ASAL[k]; });
+    },
     'had-asal': function (el) { var f = el.closest('form'); Object.keys(HAD_ASAL).forEach(function (k) { f[k].value = HAD_ASAL[k]; }); },
     'an-laporan': function () { sheetLaporan(); },
     'eksport-csv': function (el) { eksportCsv(el); },
@@ -4277,6 +4335,7 @@
     'pbd-tulis': simpanBab,
     'gred': function (form) { return simpanGred(form, false); },
     'had': simpanHad,
+    'amaran': simpanAmaran,
     'penilaian': simpanPenilaian,
     'pbd-sub-tulis': simpanSub,
     'pbd-sub-ubah': simpanUbahSub,
