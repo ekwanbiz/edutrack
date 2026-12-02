@@ -704,3 +704,8 @@ button.aj-sub:active { background: var(--soft); }
 .seg.skrol button { flex: 0 0 auto; padding: 10px 14px; white-space: nowrap; }
 .an-bil { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--acc); color: #fff; font-size: 12px; line-height: 18px; }
 .an-panel[hidden] { display: none; }
+
+/* Versi 101: tab Amaran dalam Setting */
+.am-baris { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.am-lajur { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; min-width: 0; }
+.am-no { text-align: center; padding-left: 4px; padding-right: 4px; }
