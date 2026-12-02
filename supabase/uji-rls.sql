@@ -7,9 +7,9 @@
 -- Jadual baharu: tambah ke senarai `semak_baca` dan blok "A cipta data" di bawah.
 do $$
 declare
-  a uuid := gen_random_uuid(); b uuid := gen_random_uuid();
+  a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); adm uuid := gen_random_uuid();
   k uuid; m uuid; t uuid; p uuid; r record; n int; gagal text := ''; jum int := 0;
-  semak_baca text[] := array['kelas','murid','kelas_murid','kehadiran','tugasan','status_tugasan','catatan','penilaian','markah','buku','jadual','tetapan_guru','pbd_item','pbd_sub','pbd_tp','pbd_tp_sub','pengajaran','pengajaran_sub','tindakan_notif','kelas_tetapan'];
+  semak_baca text[] := array['kelas','murid','kelas_murid','kehadiran','tugasan','status_tugasan','catatan','penilaian','markah','buku','jadual','tetapan_guru','pbd_item','pbd_sub','pbd_tp','pbd_tp_sub','pengajaran','pengajaran_sub','tindakan_notif','kelas_tetapan','laporan_masalah'];
   tbl text;
 
 begin
@@ -27,7 +27,10 @@ begin
   insert into auth.users(id,instance_id,aud,role,email,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
     (a,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','uji.a@contoh.my','{"provider":"email"}',jsonb_build_object('kod',(select kod_daftar from public.tetapan limit 1)),now(),now()),
     (b,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','uji.b@contoh.my','{"provider":"email"}',jsonb_build_object('kod',(select kod_daftar from public.tetapan limit 1)),now(),now());
-  update public.profil set status = 'lulus' where id in (a, b);
+  insert into auth.users(id,instance_id,aud,role,email,raw_app_meta_data,raw_user_meta_data,created_at,updated_at) values
+    (adm,'00000000-0000-0000-0000-000000000000','authenticated','authenticated','uji.c@contoh.my','{"provider":"email"}',jsonb_build_object('kod',(select kod_daftar from public.tetapan limit 1)),now(),now());
+  update public.profil set status = 'lulus' where id in (a, b, adm);
+  update public.profil set peranan = 'admin' where id = adm;
 
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   set local role authenticated;
@@ -43,6 +46,7 @@ begin
   insert into public.buku(kelas_id, nama) values (k, 'Buku A');
   insert into public.jadual(hari, waktu, kelas_id) values (1, 1, k);
   insert into public.tindakan_notif(murid_id, kelas_id, jenis, tahap, tindakan) values (m, k, 'lama', 1, 'uji');
+  insert into public.laporan_masalah(mesej, versi) values ('laporan A', '102');
   -- A sendiri mesti nampak datanya (jika tidak, ujian B tidak bermakna)
   select count(*) into n from public.kelas where id = k; jum := jum + 1;
   if n <> 1 then gagal := gagal || '[A tak nampak kelas sendiri] '; end if;
@@ -87,6 +91,26 @@ begin
   begin insert into public.jadual(hari, waktu, kelas_id) values (2, 1, k);
         gagal := gagal || '[B letak kelas A dalam jadual] '; exception when others then null; end; jum := jum + 1;
 
+  -- laporan_masalah: B tidak boleh hantar atas nama A, tidak boleh pintas 'selesai', tidak boleh ubah/padam laporan A
+  begin insert into public.laporan_masalah(guru_id, mesej) values (a, 'palsu atas nama A');
+        gagal := gagal || '[B hantar laporan atas nama A] '; exception when others then null; end; jum := jum + 1;
+  begin insert into public.laporan_masalah(mesej, selesai) values ('pintas', true);
+        gagal := gagal || '[B hantar laporan terus selesai] '; exception when others then null; end; jum := jum + 1;
+  begin insert into public.laporan_masalah(mesej) values ('   ');
+        gagal := gagal || '[mesej kosong diterima] '; exception when others then null; end; jum := jum + 1;
+  begin insert into public.laporan_masalah(mesej) values (repeat('x', 1001));
+        gagal := gagal || '[mesej > 1000 aksara diterima] '; exception when others then null; end; jum := jum + 1;
+  update public.laporan_masalah set selesai = true where guru_id = a; get diagnostics n = row_count; jum := jum + 1;
+  if n <> 0 then gagal := gagal || '[B tanda laporan A selesai] '; end if;
+  begin delete from public.laporan_masalah where guru_id = a; get diagnostics n = row_count;
+        if n <> 0 then gagal := gagal || '[B padam laporan A] '; end if;
+  exception when insufficient_privilege then null; end; jum := jum + 1;
+  insert into public.laporan_masalah(mesej, versi) values ('laporan B', '102');
+  select count(*) into n from public.laporan_masalah; jum := jum + 1;
+  if n <> 1 then gagal := gagal || '[B nampak ' || n || ' laporan (patut 1: miliknya)] '; end if;
+  update public.laporan_masalah set selesai = true where guru_id = b; get diagnostics n = row_count; jum := jum + 1;
+  if n <> 0 then gagal := gagal || '[B tanda laporan sendiri selesai (hak admin)] '; end if;
+
   -- fungsi ringkasan (RPC) atas kelas A mesti kosong
   select count(*) into n from public.ringkasan_kehadiran(k, 80); jum := jum + 1;
   if n <> 0 then gagal := gagal || '[RPC ringkasan_kehadiran bocor] '; end if;
@@ -103,9 +127,18 @@ begin
   begin perform public.kod_semasa(); gagal := gagal || '[B boleh panggil kod_semasa (admin)] '; exception when others then null; end; jum := jum + 1;
   begin perform public.guna_ruang(); gagal := gagal || '[B boleh panggil guna_ruang (admin)] '; exception when others then null; end; jum := jum + 1;
 
+  -- ===== 2b. Admin (cikgu): nampak semua laporan, hanya boleh tukar 'selesai' =====
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.laporan_masalah; jum := jum + 1;
+  if n <> 2 then gagal := gagal || '[admin nampak ' || n || ' laporan (patut 2)] '; end if;
+  update public.laporan_masalah set selesai = true where guru_id = a; get diagnostics n = row_count; jum := jum + 1;
+  if n <> 1 then gagal := gagal || '[admin tak boleh tanda selesai] '; end if;
+  begin update public.laporan_masalah set mesej = 'DIUBAH' where guru_id = a;
+        gagal := gagal || '[admin boleh ubah isi mesej] '; exception when others then null; end; jum := jum + 1;
+
   -- ===== 3. Anon (belum log masuk): tiada akses =====
   reset role; set local role anon; perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-  foreach tbl in array array['kelas','murid','kehadiran','profil','catatan'] loop
+  foreach tbl in array array['kelas','murid','kehadiran','profil','catatan','laporan_masalah'] loop
     begin execute format('select count(*) from public.%I', tbl) into n;
           if n <> 0 then gagal := gagal || '[anon nampak ' || tbl || '] '; end if;
     exception when insufficient_privilege then null; end; jum := jum + 1;
