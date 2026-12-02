@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '104';
+  var VERSI = '105';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -1761,13 +1761,20 @@
     if (location.hash !== hash) return;
     var bil = muridKelas(k.id).length, list = luar ? bacaLS(cKey, []) : (r.data || []);
     if (!luar) simpanLS(cKey, list.slice(0, 30));
+    // Versi 105: kiraan "belum hantar" = murid yang masih Tidak hantar dalam MANA-MANA kutipan (bukan kutipan terakhir sahaja)
+    var takBuku = tab === 'buku' ? bacaLS(cKey + '_t', []) : [];
+    if (tab === 'buku' && !luar) {
+      var tb = await takHantarBuku(list.map(function (t) { return t.id; }));
+      if (tb) { takBuku = tb; simpanLS(cKey + '_t', takBuku); }
+      if (location.hash !== hash) return;
+    }
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'tasktrack', 'Buku') + tabs +
       '<div data-outbox>' + htmlOutbox() + '</div>' +
       (luar ? '<div class="card luar-nota">Tiada internet. Senarai ini salinan terakhir dalam telefon; ' + (tab === 'buku' ? 'kutip buku' : 'homework') + ' baharu perlu internet.</div>' : '') +
       (tab === 'buku'
         ? '<button class="btn block" data-act="buku-tambah" data-id="' + k.id + '">+ Tambah buku</button>'
         : '<button class="btn block" data-act="tt-baru" data-id="' + k.id + '" data-jenis="kr">+ Homework baharu</button>') +
-      (tab === 'buku' ? senaraiBukuHtml(k, list, bukuJadual) : list.length ? '<div class="card list-card">' + list.map(function (t) {
+      (tab === 'buku' ? senaraiBukuHtml(k, list, bukuJadual, takBuku) : list.length ? '<div class="card list-card">' + list.map(function (t) {
         var info = t.ditanda ? t.siap + '/' + bil + ' ' + kt.ya.toLowerCase() : 'Belum ditanda';
         return '<a class="list-item" href="#/modul/tasktrack/' + k.id + '/' + t.id + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(t.tajuk) + '</b><span class="sub">' + esc(tab === 'buku' ? labelTarikh(t.tarikh, true) : labelBeriHantar(t)) + ' · ' + info + '</span></span>' +
           (t.tidak_siap ? '<span class="chip chip-oren">' + t.tidak_siap + (tab === 'buku' ? ' tak hantar' : ' tak siap') + '</span>' : (t.ditanda ? '<span class="chip" style="background:var(--tint-now);color:var(--ok)">' + I.check + '</span>' : '')) +
@@ -1804,14 +1811,40 @@
     });
     return buku.sort(function (a, b) { var x = a.akhir || a.baru || '', y = b.akhir || b.baru || ''; return x < y ? 1 : x > y ? -1 : a.nama.localeCompare(b.nama); });
   }
-  function senaraiBukuHtml(k, list, bukuJadual) {
-    var buku = gabungBuku(list, bukuJadual);
+  // Versi 105: semua rekod Tidak hantar (siap = false, tiada ket) bagi kutipan-kutipan ini, termasuk rekod dalam telefon.
+  // Pulang [{tugasan_id, murid_id}] atau null jika gagal.
+  async function takHantarBuku(ids) {
+    var peta = {};
+    for (var i = 0; i < ids.length; i += 100) {
+      for (var dari = 0; ; dari += 1000) {
+        var r = await sb.from('status_tugasan').select('tugasan_id,murid_id').in('tugasan_id', ids.slice(i, i + 100)).eq('siap', false).is('ket', null).range(dari, dari + 999);
+        if (r.error) return null;
+        (r.data || []).forEach(function (x) { peta[x.tugasan_id + '|' + x.murid_id] = x; });
+        if (!r.data || r.data.length < 1000) break;
+      }
+    }
+    rekodLuar('status_tugasan', function (x) { return ids.indexOf(x.tugasan_id) >= 0; }).forEach(function (x) {
+      var kk = x.tugasan_id + '|' + x.murid_id;
+      if (statusBuku(x.siap, x.ket) === 'tak') peta[kk] = { tugasan_id: x.tugasan_id, murid_id: x.murid_id }; else delete peta[kk];
+    });
+    return Object.keys(peta).map(function (kk) { return peta[kk]; });
+  }
+  // Bilangan murid (bukan rekod) yang masih belum hantar dalam mana-mana kutipan buku itu.
+  function bilBelumHantar(b, takBuku, muridAda) {
+    var idKutipan = {}, orang = {};
+    b.kutipan.forEach(function (t) { idKutipan[t.id] = 1; });
+    (takBuku || []).forEach(function (x) { if (idKutipan[x.tugasan_id] && muridAda[x.murid_id]) orang[x.murid_id] = 1; });
+    return Object.keys(orang).length;
+  }
+  function senaraiBukuHtml(k, list, bukuJadual, takBuku) {
+    var buku = gabungBuku(list, bukuJadual), muridAda = {};
+    muridKelas(k.id).forEach(function (m) { muridAda[m.id] = 1; });
     S.senaraiBuku = { kelasId: k.id, buku: buku };
     if (!buku.length) return '<div class="card empty"><p class="sub">Belum ada buku. Tekan <b>+ Tambah buku</b> dan taip nama buku (cth. Math 1). Kemudian buka buku itu untuk mula kutip.</p></div>';
     return '<div class="card list-card">' + buku.map(function (b) {
-      var akhir = b.kutipan.filter(function (t) { return t.tarikh === b.akhir; })[0] || {};
+      var belum = bilBelumHantar(b, takBuku, muridAda);
       return '<a class="list-item" href="#/buku/' + k.id + '/' + encodeURIComponent(b.kunci) + '"><span class="grow"><b style="display:block;font-size:15px">' + esc(b.nama) + '</b><span class="sub">' + (b.kutipan.length ? b.kutipan.length + ' kutipan · terakhir ' + esc(labelTarikh(b.akhir, true)) : 'Belum ada kutipan') + '</span></span>' +
-        (akhir.tidak_siap ? '<span class="chip chip-oren">' + akhir.tidak_siap + ' tak hantar</span>' : '') +
+        (belum ? '<span class="chip chip-oren">' + belum + ' belum hantar</span>' : '') +
         '<span class="muted">' + I.chev + '</span></a>';
     }).join('') + '</div>';
   }
@@ -1885,6 +1918,15 @@
       '<div class="between"><div class="grow" style="min-width:0"><b style="display:block;font-size:17px">' + esc(nama) + '</b><span class="sub">' + kutipan.length + ' kutipan</span></div><button class="icon-sm" data-act="buku-ubah" aria-label="Ubah nama atau padam buku">' + I.edit + '</button></div>' +
     '</div>';
 
+    // Versi 105: murid yang masih belum hantar (semua tarikh) — butang buka/tutup, tertutup secara lalai.
+    var belum = murid.filter(function (m) { return kutipan.some(function (t) { return (peta[t.id] || {})[m.id] === 'tak'; }); });
+    var belumHtml = belum.length ? '<button class="aj-sejarah-btn" data-act="belum-buka" aria-expanded="false">' + I.clock + '<span class="grow">Belum hantar</span>' +
+        '<span class="chip chip-oren">' + belum.length + ' murid</span><span class="aj-panah">' + I.chev + '</span></button>' +
+      '<div class="card list-card" data-belum-box hidden>' + belum.map(function (m) {
+        var tarikh = kutipan.filter(function (t) { return (peta[t.id] || {})[m.id] === 'tak'; }).map(function (t) { return labelTarikh(t.tarikh); }).reverse();
+        return '<a class="list-item" href="#/murid/' + m.id + '/buku"><span class="grow"><b style="display:block;font-size:15px">' + esc(m.nama) + '</b><span class="sub">Tak hantar: ' + esc(tarikh.join(' · ')) + '</span></span><span class="muted">' + I.chev + '</span></a>';
+      }).join('') + '<p class="sub" style="margin:0;padding:10px 16px">Tekan nama untuk tanda hantar. Nama hilang dari senarai bila semua sudah dihantar.</p></div>'
+      : '';
     var seg = '<div class="seg lembut"><button data-act="buku-paparan" data-v="tarikh" aria-pressed="' + (paparan === 'tarikh') + '">Tarikh kutipan</button><button data-act="buku-paparan" data-v="jadual" aria-pressed="' + (paparan === 'jadual') + '">Jadual rekod</button></div>';
     var isi;
     if (paparan === 'tarikh') {
@@ -1909,7 +1951,7 @@
         '<p class="sub" style="margin:0">' + ['hantar', 'lewat', 'tak', 'kecuali'].map(function (x) { return ST_BUKU[x].simbol + ' ' + ST_BUKU[x].kata; }).join(' · ') + '. Leret ke kanan untuk tarikh lain.</p>';
     }
     $app.innerHTML = '<div class="page">' + kepalaModul(k, 'tasktrack', 'Buku', balik) +
-      '<div data-outbox>' + htmlOutbox() + '</div>' + ringkasan +
+      '<div data-outbox>' + htmlOutbox() + '</div>' + ringkasan + belumHtml +
       '<button class="btn block" data-act="buku-kutip">+ Tarikh kutipan</button>' +
       seg + isi + '</div>';
   }
@@ -4189,6 +4231,12 @@
         var b = S.nfBuka && $app.querySelector('[data-act=nf-ditangani]');
         if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
+    },
+    'belum-buka': function (el) {
+      var box = $app.querySelector('[data-belum-box]'); if (!box) return;
+      var buka = box.hidden; box.hidden = !buka;
+      el.setAttribute('aria-expanded', String(buka));
+      var pn = el.querySelector('.aj-panah'); if (pn) pn.classList.toggle('buka', buka);
     },
     'cat-buka': function (el) {
       var box = $app.querySelector('[data-catatan-box]'); if (!box) return;
