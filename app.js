@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '102';
+  var VERSI = '103';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -458,6 +458,7 @@
     if (S.hashKini && location.hash !== S.hashKini && !tinggalTdk()) { history.replaceState(null, '', S.hashKini); return; }
     if (S.hashKini !== location.hash) { S.tdk = null; S.langkah = (S.langkah || 0) + 1; }
     S.hashKini = location.hash;
+    if (!/^#\/urus\/lapor/.test(location.hash)) S.halamanLalu = location.hash;
     closeSheet();
     hentiScanner();
     try {
@@ -3280,7 +3281,7 @@
   // Versi 90 (permintaan cikgu): Akaun saya = senarai tab (Akaun, Kelas, Data saya, Admin); tekan untuk masuk.
   async function renderUrus(tab) {
     var admin = S.profil.peranan === 'admin';
-    var judul = { akaun: 'Akaun', kelas: 'Kelas', amaran: 'Amaran', data: 'Data saya' };
+    var judul = { akaun: 'Akaun', kelas: 'Kelas', amaran: 'Amaran', lapor: 'Lapor masalah', data: 'Data saya' };
     if (admin) judul.admin = 'Admin';
     if (!judul[tab]) tab = '';
     var kepala = tab
@@ -3306,18 +3307,68 @@
       }).join('') + '</div>' : '<p class="sub">Belum ada kelas.</p>');
     } else if (tab === 'amaran') {
       isi = '<p class="sub">Memuatkan…</p>';
+    } else if (tab === 'lapor') {
+      isi = '<form class="card stack" style="padding:16px;gap:12px" data-form="lapor" novalidate>' +
+        '<label class="field"><span>Apa masalahnya?</span><textarea class="input" name="mesej" rows="5" maxlength="1000" placeholder="Contoh: Butang Hadir tak jalan di kelas 5A"></textarea></label>' +
+        '<p class="sub" style="margin:0">Laporan terus sampai kepada admin. Versi app dan halaman terakhir cikgu buka dihantar sekali, jadi tak perlu tulis. Tiada nama murid diperlukan.</p>' +
+        '<p class="error" data-err></p><button class="btn" type="submit">Hantar</button></form>' +
+        '<div class="stack" data-lapor-saya style="gap:6px"></div>';
     } else if (tab === 'data') {
       isi = '<div class="card stack" style="padding:16px;gap:10px"><b>Muat turun semua data</b><span class="sub">Satu fail CSV (boleh dibuka dengan Excel atau Google Sheets) mengandungi semua murid, kehadiran, homework, TP dan markah anda. Simpan sebagai salinan pendua, contohnya sebulan sekali.</span><button class="btn secondary" data-act="eksport-csv">' + I.download + ' Muat turun CSV</button></div>';
     } else {
-      isi = (admin ? '<div class="card stack" style="padding:16px;gap:12px" data-admin-ruang><span class="sub">Memuatkan penggunaan…</span></div><div class="card stack" style="padding:16px;gap:12px" data-admin-kod><span class="sub">Memuatkan kod…</span></div><div class="card list-card" data-admin-guru><div class="list-item sub">Memuatkan senarai guru…</div></div>' : '');
+      isi = (admin ? '<div class="card stack" style="padding:16px;gap:10px" data-admin-lapor><span class="sub">Memuatkan laporan…</span></div><div class="card stack" style="padding:16px;gap:12px" data-admin-ruang><span class="sub">Memuatkan penggunaan…</span></div><div class="card stack" style="padding:16px;gap:12px" data-admin-kod><span class="sub">Memuatkan kod…</span></div><div class="card list-card" data-admin-guru><div class="list-item sub">Memuatkan senarai guru…</div></div>' : '');
     }
     $app.innerHTML = '<div class="page">' + kepala + isi + '</div>';
     if (!tab) $app.querySelector('.page').insertAdjacentHTML('beforeend', '<p class="sub" style="text-align:center;margin:8px 0 0">RP e-Class versi ' + VERSI + '</p>');
-    if (tab === 'admin' && admin) { muatRuang(); muatKod(); muatGuru(); }
+    if (tab === 'admin' && admin) { muatLaporAdmin(); muatRuang(); muatKod(); muatGuru(); }
+    if (tab === 'lapor') muatLaporSaya();
+    if (!tab && admin) lencanaLapor();
     if (tab === 'amaran') muatTabAmaran();
   }
 
   // Versi 101 (permintaan cikgu): tab Amaran — cikgu tetapkan sendiri bilangan untuk setiap amaran.
+  // Versi 103 (permintaan cikgu): Lapor masalah — guru hantar dalam app, admin baca & tanda Selesai.
+  function peranti() { return String(navigator.userAgent || '').slice(0, 300); }
+  async function hantarLapor(form) {
+    var err = form.querySelector('[data-err]'), mesej = String(form.mesej.value || '').trim();
+    if (!mesej) { err.textContent = 'Sila tulis masalahnya.'; return; }
+    if (mesej.length > 1000) { err.textContent = 'Maksimum 1,000 aksara.'; return; }
+    err.textContent = '';
+    var r = await sb.from('laporan_masalah').insert({ mesej: mesej, versi: String(VERSI), halaman: String(S.halamanLalu || '').slice(0, 200), peranti: peranti() });
+    if (r.error) { err.textContent = rangkaianGagal(r.error) ? 'Perlu internet untuk hantar laporan. Cuba lagi bila ada talian.' : errMsg(r.error); return; }
+    form.mesej.value = ''; toast('Laporan dihantar. Terima kasih.'); muatLaporSaya();
+  }
+  async function muatLaporSaya() {
+    var box = $app.querySelector('[data-lapor-saya]'); if (!box) return;
+    var r = await sb.from('laporan_masalah').select('id,mesej,selesai,dicipta').eq('guru_id', S.session.user.id).order('dicipta', { ascending: false }).limit(5);
+    if (r.error || !$app.querySelector('[data-lapor-saya]') || !(r.data || []).length) return;
+    box.innerHTML = '<span class="section-title">Laporan saya</span>' + r.data.map(function (x) {
+      return '<div class="card" style="padding:10px 14px"><div class="between"><span class="sub">' + esc(new Date(x.dicipta).toLocaleDateString('ms-MY')) + '</span><span class="badge ' + (x.selesai ? 'ok' : 'wait') + '">' + (x.selesai ? 'Selesai' : 'Dihantar') + '</span></div><div style="white-space:pre-wrap;word-break:break-word;font-size:14px;margin-top:4px">' + esc(x.mesej) + '</div></div>';
+    }).join('');
+  }
+  async function muatLaporAdmin() {
+    var box = $app.querySelector('[data-admin-lapor]'); if (!box) return;
+    var r = await sb.from('laporan_masalah').select('id,mesej,versi,halaman,peranti,selesai,dicipta,profil(nama)').order('selesai').order('dicipta', { ascending: false }).limit(50);
+    if (!$app.querySelector('[data-admin-lapor]')) return;
+    if (r.error) { box.innerHTML = '<p class="error" style="margin:0">' + esc(errMsg(r.error)) + '</p>'; return; }
+    var baru = (r.data || []).filter(function (x) { return !x.selesai; }).length;
+    box.innerHTML = '<div class="between"><b>Laporan masalah</b><span class="badge ' + (baru ? 'wait' : 'ok') + '">' + (baru ? baru + ' baru' : 'Tiada baru') + '</span></div>' +
+      ((r.data || []).length ? (r.data || []).map(function (x) {
+        var dr = x.profil && x.profil.nama ? x.profil.nama : 'Guru';
+        return '<div class="card" style="padding:10px 14px;' + (x.selesai ? 'opacity:.6' : '') + '"><div class="between"><b style="font-size:14px">' + esc(dr) + '</b><span class="sub">' + esc(new Date(x.dicipta).toLocaleString('ms-MY', { dateStyle: 'short', timeStyle: 'short' })) + '</span></div>' +
+          '<div style="white-space:pre-wrap;word-break:break-word;font-size:14px;margin:4px 0">' + esc(x.mesej) + '</div>' +
+          '<div class="sub" style="word-break:break-all">v' + esc(x.versi || '?') + ' · ' + esc(x.halaman || '-') + '</div>' +
+          '<div class="sub" style="word-break:break-word;font-size:11px">' + esc(x.peranti || '') + '</div>' +
+          (x.selesai ? '' : '<button class="btn secondary" style="margin-top:6px;min-height:36px" data-act="lapor-selesai" data-id="' + x.id + '">Tanda selesai</button>') + '</div>';
+      }).join('') : '<p class="sub" style="margin:0">Belum ada laporan.</p>');
+  }
+  async function lencanaLapor() {
+    var r = await sb.from('laporan_masalah').select('id', { count: 'exact', head: true }).eq('selesai', false);
+    if (r.error || !r.count) return;
+    var a = $app.querySelector('a[href="#/urus/admin"]');
+    if (a && !a.querySelector('.an-bil')) a.querySelector('.grow').insertAdjacentHTML('beforeend', ' <span class="an-bil">' + r.count + '</span>');
+  }
+
   async function muatTabAmaran() {
     var r = await sb.from('tetapan_guru').select('had_notif,had_hadir,had_kr,had_tp,had_markah').maybeSingle();
     if (!/^#\/urus\/(kelas\/[^/]+\/)?amaran$/.test(location.hash)) return;
@@ -4183,6 +4234,11 @@
     },
     'an-tempoh': function (el) { location.replace('#/modul/analisis/' + el.dataset.id + '/' + el.dataset.t); },
     'an-had': function () { sheetHad(); },
+    'lapor-selesai': async function (el) {
+      var r = await sb.from('laporan_masalah').update({ selesai: true }).eq('id', el.dataset.id);
+      if (r.error) { toast(errMsg(r.error)); return; }
+      muatLaporAdmin();
+    },
     'amaran-asal': function (el) {
       var f = el.closest('form');
       NOTIF.forEach(function (n) { n.hadAsal.forEach(function (x, j) { f['n_' + n.id + '_' + j].value = x; }); });
@@ -4340,6 +4396,7 @@
     'gred': function (form) { return simpanGred(form, false); },
     'had': simpanHad,
     'amaran': simpanAmaran,
+    'lapor': hantarLapor,
     'penilaian': simpanPenilaian,
     'pbd-sub-tulis': simpanSub,
     'pbd-sub-ubah': simpanUbahSub,
