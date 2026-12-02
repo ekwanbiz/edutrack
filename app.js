@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '101';
+  var VERSI = '102';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -3320,7 +3320,7 @@
   // Versi 101 (permintaan cikgu): tab Amaran — cikgu tetapkan sendiri bilangan untuk setiap amaran.
   async function muatTabAmaran() {
     var r = await sb.from('tetapan_guru').select('had_notif,had_hadir,had_kr,had_tp,had_markah').maybeSingle();
-    if (location.hash !== '#/urus/amaran') return;
+    if (!/^#\/urus\/(kelas\/[^/]+\/)?amaran$/.test(location.hash)) return;
     var box = $app.querySelector('.page'); if (!box) return;
     if (r.error) { box.insertAdjacentHTML('beforeend', '<p class="error">' + esc(rangkaianGagal(r.error) ? 'Perlu internet untuk buka tetapan ini.' : errMsg(r.error)) + '</p>'); box.querySelector('p.sub') && box.querySelector('p.sub').remove(); return; }
     var d = r.data || {}, cfg = d.had_notif || {}, hr = Object.assign({}, HAD_ASAL, d.had_hadir == null ? {} : { had_hadir: d.had_hadir, had_kr: d.had_kr, had_tp: Number(d.had_tp), had_markah: d.had_markah });
@@ -3419,7 +3419,7 @@
     var h = location.hash.replace(/^#\/?/, '').split('/');
     if (!tab && h[0] === 'urus' && h[1] === 'kelas' && h[2] === id) tab = h[3] || '';
     var murid = muridKelas(k.id), asas = '#/urus/kelas/' + k.id;
-    var judul = { maklumat: 'Maklumat kelas', tambah: 'Tambah murid', senarai: 'Senarai murid' };
+    var judul = { maklumat: 'Maklumat kelas', tambah: 'Tambah murid', senarai: 'Senarai murid', amaran: 'Amaran' };
     if (!judul[tab]) tab = '';
     var kepala = tab
       ? kepalaHalaman(asas, judul[tab], esc(k.nama + (k.subjek ? ' · ' + k.subjek : '')), 'Kembali ke Setting')
@@ -3431,6 +3431,7 @@
         baris('maklumat', 'Maklumat kelas') +
         baris('tambah', 'Tambah murid') +
         baris('senarai', 'Senarai murid') +
+        baris('amaran', 'Amaran') +
       '</div>' +
       '<button class="btn danger block" style="margin-top:14px" data-act="padam-kelas" data-id="' + k.id + '">Padam kelas ini</button>';
     } else if (tab === 'maklumat') {
@@ -3447,6 +3448,8 @@
         '<p class="sub" style="margin:0">Boleh salin terus dari Excel, Google Sheet atau WhatsApp. Nombor di depan nama akan dibuang secara automatik.</p>' +
         '<p class="error" data-err></p><button class="btn" type="submit">Tambah murid</button>' +
       '</form>';
+    } else if (tab === 'amaran') {
+      isi = '<p class="sub">Memuatkan…</p>';
     } else {
       isi = (murid.length ? '<div class="between"><span class="sub">' + murid.length + ' murid</span><a class="btn ghost" href="#/cetak/' + k.id + '">Cetak sticker QR</a></div>' +
         '<div class="card list-card">' + murid.map(function (m, i) {
@@ -3456,6 +3459,7 @@
         }).join('') + '</div>' : '<p class="sub">Belum ada murid dalam kelas ini.</p>');
     }
     $app.innerHTML = '<div class="page">' + kepala + isi + '</div>';
+    if (tab === 'amaran') muatTabAmaran();
   }
 
   function bersihSenarai(text) {
