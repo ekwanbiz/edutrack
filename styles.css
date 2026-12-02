@@ -697,3 +697,10 @@ button.aj-sub:active { background: var(--soft); }
 [data-mode="dark"] .swatch, [data-mode="dark"] .jd-slot, [data-mode="dark"] .chip-kelas, [data-mode="dark"] .profil-av, [data-mode="dark"] .kelas-av { box-shadow: inset 0 0 0 1.5px var(--navy-garis); }
 
 .auth h1 { font-family: var(--font-tajuk); font-weight: 800; }
+
+/* Versi 99: tab bahagian Report */
+.seg.skrol { overflow-x: auto; scrollbar-width: none; }
+.seg.skrol::-webkit-scrollbar { display: none; }
+.seg.skrol button { flex: 0 0 auto; padding: 10px 14px; white-space: nowrap; }
+.an-bil { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--acc); color: #fff; font-size: 12px; line-height: 18px; }
+.an-panel[hidden] { display: none; }

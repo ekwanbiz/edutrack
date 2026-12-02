@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '98';
+  var VERSI = '99';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -2920,24 +2920,41 @@
       return arr.length ? '<div class="an-mini">' + arr.map(function (x) { var m = nama[x.murid_id]; return m ? '<button data-act="profil-murid" data-id="' + m.id + '"><span>' + esc(namaPendek(m.nama)) + '</span><b>' + teks(x) + '</b></button>' : ''; }).join('') + '</div>' : '';
     }
 
-    $app.innerHTML = '<div class="page">' + kepala + tabs +
-      '<button class="btn block" data-act="an-laporan">' + I.print + ' Laporan (PDF)</button>' +
-      '<div class="an-tiles">' +
-        tile('Hadir', rk.hadir === null ? null : rk.hadir + '%', 'purata kelas') +
-        tile('Homework siap', rk.kr === null ? null : rk.kr + '%', 'semua tugasan') +
-        tile('Purata TP', rk.tp === null ? null : nomb(rk.tp), 'TP semasa') +
-        tile('Markah', rk.mk === null ? null : Math.round(rk.mk) + '%', 'kuiz & periksa') +
-      '</div>' +
-      '<div class="card an-card"><div class="between"><b>⚠ Perlu perhatian</b><button class="icon-sm" data-act="an-had" aria-label="Tetapkan had perhatian">' + I.gear + '</button></div>' +
-        '<span class="sub">Hadir &lt; ' + an.had.had_hadir + '% · Homework tak siap ≥ ' + an.had.had_kr + ' · TP &lt; ' + nomb(an.had.had_tp) + ' · Markah &lt; ' + an.had.had_markah + '%</span>' +
-        (perhatian.length ? '<div class="list-card" style="margin-top:6px">' + perhatian.map(function (o) {
-          return '<button class="list-row" data-act="profil-murid" data-id="' + o.m.id + '"><span class="grow" style="min-width:0"><b style="display:block;font-size:14px">' + esc(o.m.nama) + '</b><span class="row" style="gap:4px;flex-wrap:wrap;margin-top:3px">' + o.r.map(function (r) { return '<span class="chip an-chip">' + esc(r) + '</span>'; }).join('') + '</span></span><span class="muted">' + I.chev + '</span></button>';
-        }).join('') + '</div>' : '<p class="sub" style="margin:6px 0 0">Tiada murid. Bagus!</p>') +
-      '</div>' +
-      '<div class="card an-card"><b>Kehadiran</b>' + cartaHadir + (kerapTak.length ? '<span class="an-sub">Paling kerap tidak hadir</span>' + senaraiMurid(kerapTak, function (x) { return (x.hadir_jum - x.hadir_ya) + ' kali'; }) : '') + '</div>' +
-      '<div class="card an-card"><b>Homework</b>' + cartaKr + (kerapKr.length ? '<span class="an-sub">Paling banyak tertunggak</span>' + senaraiMurid(kerapKr, function (x) { return x.kr_tak + ' homework'; }) : '') + '</div>' +
-      '<div class="card an-card"><b>PBD</b><span class="sub">TP semasa setiap Bab (tidak ikut tempoh)</span>' + cartaPbd + '</div>' +
-      '<div class="card an-card"><b>Kuiz &amp; peperiksaan</b><span class="sub">Purata kelas sebagai % markah penuh</span>' + cartaNilai + '</div>' +
+    // Versi 99: setiap bahagian jadi tab; kandungan hanya dipaparkan bila tab ditekan.
+    var tabAn = [
+      { id: 'ringkas', nama: 'Ringkasan' },
+      { id: 'perhatian', nama: 'Perhatian' + (perhatian.length ? ' <span class="an-bil">' + perhatian.length + '</span>' : '') },
+      { id: 'hadir', nama: 'Kehadiran' },
+      { id: 'kr', nama: 'Homework' },
+      { id: 'pbd', nama: 'PBD' },
+      { id: 'nilai', nama: 'Kuiz' }
+    ];
+    var tabKini = tabAn.some(function (t) { return t.id === S.anTab; }) ? S.anTab : 'ringkas';
+    var bar = '<div class="seg lembut skrol" role="tablist" aria-label="Bahagian Report">' + tabAn.map(function (t) {
+      return '<button role="tab" data-act="an-tab" data-t="' + t.id + '" aria-pressed="' + (t.id === tabKini) + '">' + t.nama + '</button>';
+    }).join('') + '</div>';
+    function panel(id, isi) { return '<div class="an-panel stack" data-panel="' + id + '" role="tabpanel"' + (id === tabKini ? '' : ' hidden') + '>' + isi + '</div>'; }
+
+    $app.innerHTML = '<div class="page">' + kepala + tabs + bar +
+      panel('ringkas',
+        '<div class="an-tiles">' +
+          tile('Hadir', rk.hadir === null ? null : rk.hadir + '%', 'purata kelas') +
+          tile('Homework siap', rk.kr === null ? null : rk.kr + '%', 'semua tugasan') +
+          tile('Purata TP', rk.tp === null ? null : nomb(rk.tp), 'TP semasa') +
+          tile('Markah', rk.mk === null ? null : Math.round(rk.mk) + '%', 'kuiz & periksa') +
+        '</div>' +
+        '<button class="btn block" data-act="an-laporan">' + I.print + ' Laporan (PDF)</button>') +
+      panel('perhatian',
+        '<div class="card an-card"><div class="between"><b>⚠ Perlu perhatian</b><button class="icon-sm" data-act="an-had" aria-label="Tetapkan had perhatian">' + I.gear + '</button></div>' +
+          '<span class="sub">Hadir &lt; ' + an.had.had_hadir + '% · Homework tak siap ≥ ' + an.had.had_kr + ' · TP &lt; ' + nomb(an.had.had_tp) + ' · Markah &lt; ' + an.had.had_markah + '%</span>' +
+          (perhatian.length ? '<div class="list-card" style="margin-top:6px">' + perhatian.map(function (o) {
+            return '<button class="list-row" data-act="profil-murid" data-id="' + o.m.id + '"><span class="grow" style="min-width:0"><b style="display:block;font-size:14px">' + esc(o.m.nama) + '</b><span class="row" style="gap:4px;flex-wrap:wrap;margin-top:3px">' + o.r.map(function (r) { return '<span class="chip an-chip">' + esc(r) + '</span>'; }).join('') + '</span></span><span class="muted">' + I.chev + '</span></button>';
+          }).join('') + '</div>' : '<p class="sub" style="margin:6px 0 0">Tiada murid. Bagus!</p>') +
+        '</div>') +
+      panel('hadir', '<div class="card an-card"><b>Kehadiran</b>' + cartaHadir + (kerapTak.length ? '<span class="an-sub">Paling kerap tidak hadir</span>' + senaraiMurid(kerapTak, function (x) { return (x.hadir_jum - x.hadir_ya) + ' kali'; }) : '') + '</div>') +
+      panel('kr', '<div class="card an-card"><b>Homework</b>' + cartaKr + (kerapKr.length ? '<span class="an-sub">Paling banyak tertunggak</span>' + senaraiMurid(kerapKr, function (x) { return x.kr_tak + ' homework'; }) : '') + '</div>') +
+      panel('pbd', '<div class="card an-card"><b>PBD</b><span class="sub">TP semasa setiap Bab (tidak ikut tempoh)</span>' + cartaPbd + '</div>') +
+      panel('nilai', '<div class="card an-card"><b>Kuiz &amp; peperiksaan</b><span class="sub">Purata kelas sebagai % markah penuh</span>' + cartaNilai + '</div>') +
     '</div>';
   }
 
@@ -2982,12 +2999,7 @@
       '<p class="sub" style="margin:0">Tempoh: <b>' + TEMPOH[an.tempoh] + '</b>. Pilih jenis, semak pratonton, kemudian Cetak → <b>Simpan sebagai PDF</b>.</p>' +
       '<a class="list-row" href="#/laporan/' + k.id + '/kelas/' + an.tempoh + '"><span class="grow"><b style="display:block">Laporan kelas</b><span class="sub">Ringkasan + jadual semua murid</span></span>' + I.chev + '</a>' +
       '<a class="list-row" href="#/laporan/' + k.id + '/idme/' + an.tempoh + '"><span class="grow"><b style="display:block">Helaian salin ke idMe</b><span class="sub">Ikut nombor giliran: kehadiran, TP setiap Bab, cadangan TP keseluruhan, peperiksaan</span></span>' + I.chev + '</a>' +
-      '<a class="list-row" href="#/laporan/' + k.id + '/murid/' + an.tempoh + '"><span class="grow"><b style="display:block">Laporan individu — semua murid</b><span class="sub">Satu halaman setiap murid (' + muridKelas(k.id).length + ' halaman)</span></span>' + I.chev + '</a>' +
-      '<span class="section-title" style="margin-top:6px">Laporan individu — pilih murid</span><p class="sub" style="margin:0">Tekan nama untuk PDF. Tekan ikon kongsi di kanan untuk hantar gambar ringkasan kepada ibu bapa (WhatsApp dll.).</p>' +
-      '<div class="sheet-scroll">' + muridKelas(k.id).map(function (m, i) {
-        return '<div class="row" style="gap:6px;align-items:center"><a class="list-row grow" href="#/laporan/' + k.id + '/murid/' + an.tempoh + '/' + m.id + '"><span class="grow" style="font-size:14px;font-weight:600">' + (m.no || i + 1) + '. ' + esc(m.nama) + '</span>' + I.chev + '</a>' +
-          '<button class="icon-sm" data-act="kongsi-kelas" data-id="' + m.id + '" data-kelas="' + k.id + '" aria-label="Kongsi ringkasan ' + esc(m.nama) + ' kepada ibu bapa">' + I.share + '</button></div>';
-      }).join('') + '</div>', { label: 'Laporan', tall: true });
+      '<a class="list-row" href="#/laporan/' + k.id + '/murid/' + an.tempoh + '"><span class="grow"><b style="display:block">Laporan individu — semua murid</b><span class="sub">Satu halaman setiap murid (' + muridKelas(k.id).length + ' halaman) · pilih halaman semasa cetak</span></span>' + I.chev + '</a>', { label: 'Laporan', tall: true });
   }
 
   /* ---------- Laporan (PDF melalui cetak) ---------- */
@@ -4102,6 +4114,12 @@
     'alert': function () { toast('Akan aktif selepas modul Buku siap.'); },
     'notif': function (el) { sheetNotif(el.dataset.id, el.dataset.jenis); },
     'tangani': function (el) { sheetTangani(el.dataset.id, el.dataset.jenis, el.dataset.murid); },
+    'an-tab': function (el) {
+      var t = el.dataset.t; S.anTab = t;
+      document.querySelectorAll('[data-act="an-tab"]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === el)); });
+      document.querySelectorAll('.an-panel').forEach(function (p) { p.hidden = p.dataset.panel !== t; });
+      el.scrollIntoView({ inline: 'center', block: 'nearest' });
+    },
     'an-tempoh': function (el) { location.replace('#/modul/analisis/' + el.dataset.id + '/' + el.dataset.t); },
     'an-had': function () { sheetHad(); },
     'had-asal': function (el) { var f = el.closest('form'); Object.keys(HAD_ASAL).forEach(function (k) { f[k].value = HAD_ASAL[k]; }); },
