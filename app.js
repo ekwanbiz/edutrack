@@ -12,7 +12,7 @@
   var $toast = document.getElementById('toast');
 
   /* Nombor versi app. Naikkan SERENTAK dengan version.json dan CACHE dalam sw.js. */
-  var VERSI = '99';
+  var VERSI = '100';
 
   var S = { session: null, profil: null, kelas: [], murid: [], loaded: false, q: '', authTab: 'masuk', recovery: false, scanner: null };
 
@@ -737,7 +737,7 @@
       for (var n = 1; n <= t.jadual_bil; n++) if (!guna[n]) sel.push('<span class="jl-kosong" style="grid-column:' + colOf[n] + ';grid-row:' + r + '"></span>');
     });
     var nama = (S.profil && S.profil.nama) || '';
-    box.innerHTML = '<div class="jl-atas"><span class="brand-mark" style="width:28px;height:28px">' + I.mark.replace(/width="34" height="34"/, 'width="28" height="28"') + '</span><b>Jadual ' + esc(nama ? 'Cikgu ' + nama.replace(/^\s*(cikgu|cg\.?)\s+/i, '') : '') + '</b>' +
+    box.innerHTML = '<div class="jl-atas"><a class="brand-mark" href="#/" aria-label="Kembali ke halaman utama" style="width:28px;height:28px">' + I.mark.replace(/width="34" height="34"/, 'width="28" height="28"') + '</a><b>Jadual ' + esc(nama ? 'Cikgu ' + nama.replace(/^\s*(cikgu|cg\.?)\s+/i, '') : '') + '</b>' +
         (slot.length ? '' : '<span class="sub">· belum diisi — isi dalam kelas → Jadual</span>') + '</div>' +
       '<div class="jl-grid" style="grid-template-columns:' + cols + ';grid-template-rows:40px repeat(' + HARI_JADUAL.length + ', minmax(0, 1fr))">' + sel.join('') + '</div>' + tutup;
   }
@@ -3465,6 +3465,10 @@
   async function buangMurid(muridId, kelasId) {
     var m = muridKelas(kelasId).filter(function (x) { return x.id === muridId; })[0];
     if (!m) return;
+    // Versi 100 (permintaan cikgu): sahkan DUA kali sebelum buang murid.
+    var kls = cariKelas(kelasId), nk = kls ? kls.nama + (kls.subjek ? ' · ' + kls.subjek : '') : 'kelas ini';
+    if (!window.confirm('Buang "' + m.nama + '" dari ' + nk + '?')) return;
+    if (!window.confirm('PASTI? "' + m.nama + '" akan keluar dari senarai ' + nk + '.\nTekan OK sekali lagi untuk buang.')) return;
     var r = await sb.from('kelas_murid').delete().eq('kelas_id', kelasId).eq('murid_id', muridId);
     if (r.error) { toast(errMsg(r.error)); return; }
     await loadData(true);
