@@ -108,10 +108,24 @@ def luar_talian(b):
     finally:
         srv.terminate()
 
+def report(b):
+    print('7. Report (tab)')
+    pg = baru(b); pg.goto(F + '#/modul/analisis/k1'); pg.wait_for_selector('[data-act="an-tab"]'); pg.wait_for_timeout(600)
+    semak('6 tab wujud', pg.locator('[data-act="an-tab"]').count() == 6, pg.locator('[data-act="an-tab"]').count())
+    semak('Hanya 1 panel kelihatan (Ringkasan)', pg.locator('.an-panel:visible').count() == 1 and pg.locator('.an-panel:visible .an-tiles').count() == 1)
+    for t in ('perhatian', 'hadir', 'kr', 'pbd', 'nilai'):
+        pg.click('[data-act="an-tab"][data-t="%s"]' % t); pg.wait_for_timeout(200)
+        semak('Tab %s: hanya panelnya kelihatan' % t, pg.locator('.an-panel:visible').count() == 1 and pg.locator('.an-panel:visible').get_attribute('data-panel') == t)
+    pg.click('[data-act="an-tab"][data-t="hadir"]'); pg.wait_for_timeout(200)
+    pg.click('[data-act="an-tempoh"]:not([aria-pressed="true"])'); pg.wait_for_selector('[data-act="an-tab"]'); pg.wait_for_timeout(700)
+    semak('Tukar tempoh: tab Kehadiran kekal', pg.locator('.an-panel:visible').get_attribute('data-panel') == 'hadir')
+    semak('Tiada limpahan halaman', not pg.evaluate('document.documentElement.scrollWidth>window.innerWidth+1'))
+    semak('Tiada ralat JS', not pg.errs, pg.errs); pg.close()
+
 if __name__ == '__main__':
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--no-sandbox'])
-        for f in (laluan, kehadiran, buku, sekolah, cetak, luar_talian):
+        for f in (laluan, kehadiran, buku, sekolah, cetak, luar_talian, report):
             try: f(b)
             except Exception as e:  # satu bahagian terhempas = GAGAL, bahagian lain diteruskan
                 semak('%s terhempas' % f.__name__, False, str(e).split('\n')[0][:160])
